@@ -1,0 +1,3760 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RT Time Tox | Radiotherapy Treatment Time Estimator</title>
+  <meta name="description" content="Interactive beta estimator comparing modeled radiotherapy clinic hours, travel time, and home days across palliative, SBRT, curative, and example immunotherapy schedules.">
+  <meta property="og:title" content="RT Time Tox | Radiotherapy Treatment Time Estimator">
+  <meta property="og:description" content="Explore modeled radiotherapy visit counts, clinic hours, travel time, and home days across palliative, SBRT, and curative courses.">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%233a2982'/%3E%3Ccircle cx='32' cy='32' r='20' fill='none' stroke='%23ffffff' stroke-width='4.5'/%3E%3Cpolyline points='32,20 32,32 41,37' fill='none' stroke='%239ec9e8' stroke-width='4.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <style>
+    :root {
+      --bg-page: #f6f7fb;
+      --bg-card: #ffffff;
+      --bg-muted: #f1f2f7;
+      --bg-lavender: #f2f0ff;
+      --bg-lavender-hover: #e8e4ff;
+      --border-subtle: #e2e5ef;
+      --border-strong: #cdd2e3;
+      --text-primary: #171923;
+      --text-secondary: #52586b;
+      --text-muted: #70778c;
+      --purple-primary: #4f37b8;
+      --purple-hover: #3f299e;
+      --purple-dark-1: #241957;
+      --purple-dark-2: #3a2982;
+      --purple-soft-text: #c9c3ec;
+      --amber-bg: #fdf6e3;
+      --amber-border: #ead9a8;
+      --amber-text: #7d5b10;
+      --teal-bg: #edf8f4;
+      --teal-border: #bfe3d5;
+      --teal-text: #15664c;
+      --coral-bar: #d45d3f;
+      --coral-bg: #fdf1ee;
+      --coral-border: #f2cfc6;
+      --coral-text: #9c3820;
+      --shadow-card: 0 1px 3px rgba(23, 25, 35, 0.04), 0 6px 18px rgba(23, 25, 35, 0.03);
+      --shadow-dark: 0 10px 26px rgba(36, 25, 87, 0.22);
+      --radius-xl: 20px;
+      --radius-lg: 14px;
+      --radius-md: 10px;
+      --radius-pill: 999px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html,
+    body {
+      max-width: 100%;
+      overflow-x: clip;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background-color: var(--bg-page);
+      color: var(--text-primary);
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Non-dismissible Beta Banner */
+    .beta-banner {
+      background: var(--purple-dark-1);
+      color: #efeefe;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .beta-banner-inner {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 8px 24px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 12.5px;
+      line-height: 1.4;
+      flex-wrap: wrap;
+    }
+
+    .beta-badge {
+      display: inline-flex;
+      align-items: center;
+      background: rgba(158, 201, 232, 0.2);
+      border: 1px solid rgba(158, 201, 232, 0.45);
+      color: #d9efff;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      padding: 2px 8px;
+      border-radius: var(--radius-pill);
+      flex-shrink: 0;
+    }
+
+    /* Header */
+    .topbar {
+      background: var(--bg-card);
+      border-bottom: 1px solid var(--border-subtle);
+      position: sticky;
+      top: 0;
+      z-index: 40;
+    }
+
+    .topbar-inner {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 13px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .brand-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #2d1f6e 0%, #4f37b8 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      box-shadow: 0 2px 6px rgba(45, 31, 110, 0.25);
+    }
+
+    .brand-title {
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--text-primary);
+      white-space: nowrap;
+    }
+
+    .brand-divider {
+      width: 1px;
+      height: 20px;
+      background: var(--border-strong);
+      margin: 0 2px;
+      flex-shrink: 0;
+    }
+
+    .brand-sub {
+      font-size: 14px;
+      color: var(--text-secondary);
+      font-weight: 500;
+      white-space: nowrap;
+    }
+
+    .guide-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--purple-primary);
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 600;
+      padding: 8px 14px;
+      min-height: 40px;
+      border-radius: var(--radius-pill);
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .guide-btn:hover {
+      background: var(--bg-lavender);
+      border-color: #ddd8fa;
+    }
+
+    /* Main Container */
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 24px 24px 44px;
+    }
+
+    /* Page Title Row */
+    .page-header {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 22px;
+      flex-wrap: wrap;
+    }
+
+    .kicker {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--purple-primary);
+      margin-bottom: 5px;
+    }
+
+    .page-title {
+      font-size: 32px;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      color: var(--text-primary);
+      line-height: 1.15;
+    }
+
+    .page-subtitle {
+      font-size: 14px;
+      color: var(--text-secondary);
+      margin-top: 6px;
+      max-width: 720px;
+    }
+
+    .draft-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--amber-bg);
+      border: 1px solid var(--amber-border);
+      color: var(--amber-text);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 7px 15px;
+      border-radius: var(--radius-pill);
+      white-space: nowrap;
+    }
+
+    /* Dashboard Grid: Two Flexible Columns on Desktop (>= 980px) */
+    .dashboard-grid {
+      display: grid;
+      grid-template-columns: 455px minmax(0, 1fr);
+      gap: 22px;
+      align-items: start;
+    }
+
+    .col-left,
+    .col-right {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      min-width: 0;
+    }
+
+    /* Card Base */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-xl);
+      padding: 22px;
+      box-shadow: var(--shadow-card);
+      min-width: 0;
+    }
+
+    .card-header-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+
+    .section-label {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .link-action {
+      background: none;
+      border: none;
+      color: var(--purple-primary);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 6px 8px;
+      border-radius: 6px;
+    }
+
+    .link-action:hover {
+      background: var(--bg-lavender);
+    }
+
+    /* Regimen Select Box with Wrapping Subtitle */
+    .regimen-box {
+      border: 1.5px solid var(--border-strong);
+      border-radius: var(--radius-lg);
+      background: var(--bg-card);
+      overflow: hidden;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .regimen-box:hover {
+      border-color: var(--purple-primary);
+    }
+
+    .regimen-box:focus-within {
+      border-color: var(--purple-primary);
+      box-shadow: 0 0 0 3px rgba(79, 55, 184, 0.14);
+    }
+
+    .select-wrap {
+      position: relative;
+    }
+
+    .regimen-select {
+      width: 100%;
+      appearance: none;
+      -webkit-appearance: none;
+      background: transparent;
+      border: none;
+      padding: 13px 40px 8px 15px;
+      font-family: inherit;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text-primary);
+      cursor: pointer;
+      outline: none;
+      display: block;
+    }
+
+    .select-chevron {
+      position: absolute;
+      right: 14px;
+      top: 50%;
+      transform: translateY(-50%);
+      pointer-events: none;
+      color: var(--purple-primary);
+    }
+
+    .select-meta {
+      padding: 0 15px 12px;
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      line-height: 1.4;
+      white-space: normal;
+      overflow-wrap: break-word;
+    }
+
+    /* Curative Fraction Slider */
+    .sub-control-box {
+      background: #f8f8fc;
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+      margin-top: 14px;
+    }
+
+    .sub-control-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 8px;
+      flex-wrap: wrap;
+    }
+
+    .sub-control-val {
+      color: var(--purple-primary);
+      font-weight: 700;
+    }
+
+    .range-slider {
+      width: 100%;
+      accent-color: var(--purple-primary);
+      cursor: pointer;
+      min-height: 28px;
+    }
+
+    .range-labels {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    /* Segmented Controls */
+    .control-group {
+      margin-bottom: 18px;
+    }
+
+    .control-label {
+      display: block;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--text-primary);
+      margin-bottom: 8px;
+    }
+
+    .segmented {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      background: var(--bg-muted);
+      padding: 4px;
+      border-radius: 12px;
+      gap: 4px;
+    }
+
+    .segmented.two-col {
+      grid-template-columns: repeat(2, 1fr);
+    }
+
+    .segmented.five-col {
+      grid-template-columns: repeat(5, 1fr);
+    }
+
+    .segmented.compact .seg-btn {
+      padding: 8px 6px;
+      font-size: 12.5px;
+    }
+
+    .seg-btn {
+      border: none;
+      background: transparent;
+      font-family: inherit;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      padding: 9px 8px;
+      border-radius: 9px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .segmented.five-col .seg-btn {
+      padding: 7px 4px;
+      font-size: 13px;
+    }
+
+    .seg-btn:hover {
+      color: var(--text-primary);
+    }
+
+    .seg-btn.active {
+      background: var(--bg-card);
+      color: var(--purple-primary);
+      box-shadow: 0 1px 4px rgba(23, 25, 35, 0.1);
+    }
+
+    /* Travel Row */
+    .inline-input-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .travel-box {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      border: 1.5px solid var(--border-strong);
+      border-radius: var(--radius-md);
+      padding: 7px 12px;
+      background: var(--bg-card);
+      width: 132px;
+      transition: border-color 0.15s ease;
+    }
+
+    .travel-box:focus-within {
+      border-color: var(--purple-primary);
+      box-shadow: 0 0 0 3px rgba(79, 55, 184, 0.12);
+    }
+
+    .travel-input {
+      width: 100%;
+      border: none;
+      outline: none;
+      font-family: inherit;
+      font-size: 15px;
+      font-weight: 700;
+      text-align: right;
+      color: var(--text-primary);
+      background: transparent;
+    }
+
+    .travel-unit {
+      font-size: 13px;
+      color: var(--text-muted);
+      font-weight: 500;
+      flex-shrink: 0;
+    }
+
+    /* Toggle Cards */
+    .toggle-panel {
+      border: 1px solid var(--border-subtle);
+      background: #fafafe;
+      border-radius: var(--radius-lg);
+      padding: 13px 14px;
+      margin-bottom: 14px;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .toggle-panel:last-child {
+      margin-bottom: 0;
+    }
+
+    .toggle-panel.active-highlight {
+      border-color: #c7bef5;
+      background: #f6f4ff;
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .toggle-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .mini-tag {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: var(--radius-pill);
+      background: var(--bg-lavender);
+      color: var(--purple-primary);
+      white-space: nowrap;
+    }
+
+    .mini-tag.example-tag {
+      background: var(--coral-bg);
+      color: var(--coral-text);
+      border: 1px solid var(--coral-border);
+    }
+
+    .toggle-desc {
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      margin-top: 4px;
+      line-height: 1.4;
+    }
+
+    .policy-note {
+      margin-top: 8px;
+      padding: 7px 10px;
+      border-radius: 8px;
+      background: var(--amber-bg);
+      border: 1px solid var(--amber-border);
+      color: var(--amber-text);
+      font-size: 12px;
+      font-weight: 600;
+      line-height: 1.38;
+    }
+
+    .rinse-disclaimer {
+      margin-top: 10px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: #f3f4fa;
+      border: 1px solid var(--border-subtle);
+      color: var(--text-secondary);
+      font-size: 12px;
+      line-height: 1.4;
+    }
+
+    /* Secondary Collapsible Panels */
+    .panel-toggle-header {
+      width: 100%;
+      background: none;
+      border: none;
+      font-family: inherit;
+      text-align: left;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 0;
+      color: var(--text-primary);
+      cursor: default;
+    }
+
+    .panel-toggle-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      min-width: 0;
+    }
+
+    .panel-toggle-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .panel-chevron {
+      display: none;
+      color: var(--purple-primary);
+      transition: transform 0.18s ease;
+    }
+
+    .mobile-collapsible.is-open .panel-chevron {
+      transform: rotate(180deg);
+    }
+
+    .panel-body {
+      margin-top: 12px;
+    }
+
+    /* Immunotherapy Settings Card */
+    .card.immuno-highlight {
+      border-color: var(--coral-border);
+      background: #fffcfb;
+    }
+
+    .comparator-fields {
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+
+    .comparator-field-label {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--text-secondary);
+      margin-bottom: 6px;
+    }
+
+    /* Switch */
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 44px;
+      height: 24px;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    .switch.small {
+      width: 38px;
+      height: 22px;
+      margin-top: 0;
+    }
+
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .slider {
+      position: absolute;
+      cursor: pointer;
+      inset: 0;
+      background-color: #ccd1e0;
+      transition: 0.2s;
+      border-radius: 999px;
+    }
+
+    .slider:before {
+      position: absolute;
+      content: "";
+      height: 18px;
+      width: 18px;
+      left: 3px;
+      bottom: 3px;
+      background-color: white;
+      transition: 0.2s;
+      border-radius: 50%;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+    }
+
+    .switch.small .slider:before {
+      height: 16px;
+      width: 16px;
+      left: 3px;
+      bottom: 3px;
+    }
+
+    .switch input:checked + .slider {
+      background-color: var(--purple-primary);
+    }
+
+    .switch input:checked + .slider:before {
+      transform: translateX(20px);
+    }
+
+    .switch.small input:checked + .slider:before {
+      transform: translateX(16px);
+    }
+
+    /* Rinse and Repeat sub-area */
+    .rinse-controls {
+      margin-top: 11px;
+      padding-top: 11px;
+      border-top: 1px solid #dfdcf5;
+    }
+
+    .rinse-field {
+      margin-bottom: 12px;
+    }
+
+    .rinse-field-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--text-primary);
+      margin-bottom: 6px;
+      flex-wrap: wrap;
+    }
+
+    .rinse-hint {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    .rinse-adv-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 10px;
+      border-radius: 9px;
+      background: var(--bg-card);
+      border: 1px solid #dcd6f8;
+      margin-bottom: 10px;
+    }
+
+    .rinse-adv-label {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .rinse-adv-sub {
+      display: block;
+      font-size: 11.5px;
+      font-weight: 400;
+      color: var(--text-muted);
+    }
+
+    .advanced-course-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .course-fx-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      background: var(--bg-card);
+      border: 1px solid #dcd6f8;
+      border-radius: 8px;
+      padding: 6px 8px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .course-fx-input-wrap {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      background: #f8f8fc;
+      border: 1px solid var(--border-strong);
+      border-radius: 6px;
+      padding: 3px 6px;
+      width: 72px;
+    }
+
+    .course-fx-input-wrap:focus-within {
+      border-color: var(--purple-primary);
+      background: #ffffff;
+    }
+
+    .course-fx-input {
+      width: 100%;
+      border: none;
+      outline: none;
+      background: transparent;
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 700;
+      text-align: right;
+      color: var(--purple-primary);
+    }
+
+    .course-fx-unit {
+      font-size: 11px;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .rinse-compare-strip {
+      margin-top: 10px;
+      background: var(--bg-card);
+      border: 1px solid #dcd6f8;
+      border-radius: 10px;
+      padding: 9px 11px;
+      font-size: 12px;
+      color: var(--text-secondary);
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .rinse-compare-strip strong {
+      color: var(--purple-primary);
+    }
+
+    .rinse-dots {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .rinse-dot-bar {
+      flex: 1;
+      height: 6px;
+      border-radius: 999px;
+      background: #e6e2fa;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 2px;
+    }
+
+    .rinse-dot-bar.single-dot {
+      justify-content: center;
+    }
+
+    .rinse-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--purple-primary);
+      border: 2px solid #ffffff;
+      box-shadow: 0 0 0 1px var(--purple-primary);
+    }
+
+    /* Adjust Visit Times Card & Panel */
+    .adjust-btn {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      background: var(--bg-lavender);
+      border: 1px solid #e1dcfb;
+      color: var(--purple-primary);
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      padding: 12px 16px;
+      min-height: 44px;
+      border-radius: var(--radius-md);
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .adjust-btn:hover {
+      background: var(--bg-lavender-hover);
+      border-color: #cfc6f8;
+    }
+
+    .adjust-panel {
+      display: none;
+      margin-top: 14px;
+      padding: 15px;
+      border-radius: var(--radius-lg);
+      background: #fafafe;
+      border: 1px solid var(--border-subtle);
+    }
+
+    .adjust-panel.open {
+      display: block;
+    }
+
+    .adjust-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+      gap: 8px;
+    }
+
+    .adjust-title {
+      font-size: 12.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--purple-primary);
+    }
+
+    .reset-btn {
+      background: none;
+      border: none;
+      color: var(--text-secondary);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: underline;
+      padding: 4px 2px;
+    }
+
+    .reset-btn:hover {
+      color: var(--purple-primary);
+    }
+
+    .assumption-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .assumption-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 13px;
+    }
+
+    .assumption-name {
+      color: var(--text-primary);
+      font-weight: 600;
+    }
+
+    .assumption-sub {
+      display: block;
+      font-size: 11.5px;
+      color: var(--text-muted);
+      font-weight: 400;
+    }
+
+    .mini-num-box {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      padding: 5px 9px;
+      width: 98px;
+      flex-shrink: 0;
+    }
+
+    .mini-num-box input {
+      width: 100%;
+      border: none;
+      outline: none;
+      font-family: inherit;
+      font-size: 13.5px;
+      font-weight: 700;
+      text-align: right;
+      color: var(--text-primary);
+      background: transparent;
+    }
+
+    .mini-num-box span {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .card-footnote {
+      margin-top: 12px;
+      font-size: 12.5px;
+      color: var(--text-muted);
+      line-height: 1.4;
+    }
+
+    /* Visit Breakdown Card */
+    .breakdown-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .breakdown-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 14px;
+      border-radius: var(--radius-md);
+      background: #f8f9fd;
+      border: 1px solid var(--border-subtle);
+      flex-wrap: wrap;
+    }
+
+    .breakdown-left {
+      min-width: 0;
+      flex: 1 1 170px;
+    }
+
+    .breakdown-name {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .breakdown-detail {
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin-top: 2px;
+    }
+
+    .breakdown-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+      text-align: right;
+    }
+
+    .count-badge {
+      background: var(--bg-lavender);
+      color: var(--purple-primary);
+      font-size: 12.5px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: var(--radius-pill);
+      min-width: 68px;
+      text-align: center;
+    }
+
+    .count-badge.zero {
+      background: var(--bg-muted);
+      color: var(--text-muted);
+    }
+
+    .hours-val {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--text-primary);
+      min-width: 60px;
+    }
+
+    .breakdown-total {
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border-subtle);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+
+    .breakdown-total strong {
+      color: var(--text-primary);
+      font-size: 14px;
+    }
+
+    /* Dark Purple Summary Card */
+    .summary-hero {
+      position: relative;
+      overflow: hidden;
+      background: linear-gradient(135deg, var(--purple-dark-1) 0%, var(--purple-dark-2) 100%);
+      color: #ffffff;
+      border-radius: var(--radius-xl);
+      padding: 26px 28px 24px;
+      box-shadow: var(--shadow-dark);
+      min-width: 0;
+    }
+
+    .summary-hero-top {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 20px;
+      margin-bottom: 18px;
+    }
+
+    .summary-hero-main {
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+
+    .clock-decoration {
+      flex-shrink: 0;
+      width: 132px;
+      height: 132px;
+      margin: -10px -12px 0 0;
+      opacity: 0.9;
+      pointer-events: none;
+    }
+
+    .summary-top-meta {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 14px;
+      color: var(--purple-soft-text);
+      font-weight: 500;
+    }
+
+    .course-status-pill {
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: var(--radius-pill);
+      background: rgba(255, 255, 255, 0.14);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      line-height: 1.3;
+    }
+
+    .course-status-pill.indefinite {
+      background: rgba(212, 93, 63, 0.34);
+      border-color: rgba(255, 196, 178, 0.45);
+      color: #ffece6;
+    }
+
+    .summary-big-time {
+      font-size: 46px;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1.1;
+      margin: 10px 0 0;
+    }
+
+    .summary-divider {
+      position: relative;
+      z-index: 2;
+      height: 1px;
+      background: rgba(255, 255, 255, 0.18);
+      margin-bottom: 18px;
+    }
+
+    .summary-metrics-grid {
+      position: relative;
+      z-index: 2;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+
+    .metric-label {
+      font-size: 13px;
+      color: var(--purple-soft-text);
+      margin-bottom: 4px;
+    }
+
+    .metric-value {
+      font-size: 21px;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+    }
+
+    /* Prominent Home Days Card */
+    .home-days-card {
+      background: linear-gradient(135deg, #ffffff 0%, #f4fbf8 100%);
+      border: 1.5px solid var(--teal-border);
+      border-radius: var(--radius-xl);
+      padding: 20px 24px;
+      box-shadow: var(--shadow-card);
+      min-width: 0;
+    }
+
+    .home-days-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .home-days-kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--teal-text);
+      margin-bottom: 4px;
+    }
+
+    .home-days-big {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .home-days-number {
+      font-size: 36px;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      color: var(--text-primary);
+      line-height: 1.1;
+    }
+
+    .home-days-of {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .home-days-pct {
+      display: inline-flex;
+      align-items: center;
+      background: var(--teal-bg);
+      border: 1px solid var(--teal-border);
+      color: var(--teal-text);
+      font-size: 14px;
+      font-weight: 800;
+      padding: 6px 13px;
+      border-radius: var(--radius-pill);
+    }
+
+    .home-bar-track {
+      height: 12px;
+      width: 100%;
+      background: #e6ebf2;
+      border-radius: 999px;
+      overflow: hidden;
+      display: flex;
+      margin: 14px 0 10px;
+    }
+
+    .home-bar-fill {
+      background: #1d8a68;
+      height: 100%;
+      transition: width 0.25s ease;
+    }
+
+    .home-bar-visit {
+      background: var(--purple-primary);
+      height: 100%;
+      transition: width 0.25s ease;
+    }
+
+    .home-bar-legend {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      font-size: 12.5px;
+      color: var(--text-secondary);
+    }
+
+    .legend-pair {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .swatch {
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      display: inline-block;
+    }
+
+    .cap-warning-note {
+      display: none;
+      margin-top: 10px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: var(--amber-bg);
+      border: 1px solid var(--amber-border);
+      color: var(--amber-text);
+      font-size: 12.5px;
+      font-weight: 600;
+      line-height: 1.4;
+    }
+
+    .cap-warning-note.visible {
+      display: block;
+    }
+
+    .home-compare-note {
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid #d9ece4;
+      font-size: 13px;
+      color: var(--text-primary);
+      font-weight: 500;
+      line-height: 1.45;
+    }
+
+    /* Pre-treatment Timeline Strip */
+    .timeline-strip {
+      display: grid;
+      grid-template-columns: 1fr 22px 1fr 22px 1.25fr;
+      align-items: stretch;
+      gap: 6px;
+      margin-top: 10px;
+    }
+
+    .timeline-step {
+      border-radius: var(--radius-md);
+      padding: 12px 13px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .timeline-step.waiting {
+      background: #f8f9fc;
+      border: 1.5px dashed #bfc6da;
+    }
+
+    .timeline-step.active-tx {
+      background: var(--bg-lavender);
+      border: 1.5px solid #c9bff5;
+    }
+
+    .timeline-step.indefinite-tx {
+      background: var(--coral-bg);
+      border: 1.5px solid var(--coral-border);
+    }
+
+    .step-tag {
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+    }
+
+    .timeline-step.active-tx .step-tag {
+      color: var(--purple-primary);
+    }
+
+    .timeline-step.indefinite-tx .step-tag {
+      color: var(--coral-text);
+    }
+
+    .step-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .step-duration {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-secondary);
+    }
+
+    .timeline-step.active-tx .step-duration {
+      color: var(--purple-primary);
+    }
+
+    .timeline-step.indefinite-tx .step-duration {
+      color: var(--coral-text);
+    }
+
+    .timeline-arrow {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #9ba3bc;
+    }
+
+    .waiting-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: var(--radius-pill);
+      background: var(--bg-muted);
+      color: var(--text-secondary);
+      border: 1px solid var(--border-subtle);
+    }
+
+    /* Horizontal Bar Chart */
+    .chart-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 8px;
+    }
+
+    .chart-row {
+      padding: 10px 12px;
+      border-radius: var(--radius-md);
+      border: 1px solid transparent;
+      cursor: pointer;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      grid-template-areas:
+        "label meta"
+        "bar bar";
+      column-gap: 12px;
+      row-gap: 7px;
+      align-items: baseline;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .chart-row:hover {
+      background: #f8f9fd;
+      border-color: var(--border-subtle);
+    }
+
+    .chart-row:focus-visible {
+      outline: 2px solid var(--purple-primary);
+      outline-offset: 1px;
+    }
+
+    .chart-row.selected {
+      background: #f5f3ff;
+      border-color: #cfc6f8;
+    }
+
+    .chart-row-label {
+      grid-area: label;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
+      min-width: 0;
+    }
+
+    .chart-row-meta {
+      grid-area: meta;
+      font-size: 12px;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      font-weight: 600;
+    }
+
+    .chart-track {
+      grid-area: bar;
+      width: 100%;
+      height: 14px;
+      background: #eef0f6;
+      border-radius: 999px;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .chart-bar {
+      height: 100%;
+      border-radius: 999px;
+      background: #8c7de0;
+      transition: width 0.25s ease;
+      min-width: 6px;
+    }
+
+    .chart-row.selected .chart-bar {
+      background: var(--purple-primary);
+    }
+
+    .chart-row.immuno-row .chart-bar {
+      background: repeating-linear-gradient(
+        -45deg,
+        var(--coral-bar),
+        var(--coral-bar) 8px,
+        #e27559 8px,
+        #e27559 14px
+      );
+    }
+
+    .chart-row.repeat-row .chart-bar {
+      background: #6c56d1;
+    }
+
+    .chart-tag-ongoing {
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 1px 7px;
+      border-radius: var(--radius-pill);
+      background: var(--coral-bg);
+      color: var(--coral-text);
+      border: 1px solid var(--coral-border);
+    }
+
+    .chart-tag-done {
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 1px 7px;
+      border-radius: var(--radius-pill);
+      background: var(--teal-bg);
+      color: var(--teal-text);
+    }
+
+    .chart-note {
+      margin-top: 14px;
+      padding: 11px 13px;
+      border-radius: var(--radius-md);
+      background: #f8f8fc;
+      border: 1px solid var(--border-subtle);
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      line-height: 1.48;
+    }
+
+    .chart-disclaimer {
+      margin-top: 10px;
+      padding: 10px 13px;
+      border-radius: var(--radius-md);
+      background: #f3f4fa;
+      border: 1px solid var(--border-subtle);
+      font-size: 12.5px;
+      color: var(--text-primary);
+      font-weight: 500;
+      line-height: 1.45;
+    }
+
+    /* Clinical Context Strip (2 cards) */
+    .context-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 18px;
+      margin-top: 22px;
+    }
+
+    .context-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 18px 20px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .context-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--purple-primary);
+      margin-bottom: 6px;
+    }
+
+    .context-body {
+      font-size: 13px;
+      color: var(--text-secondary);
+      line-height: 1.5;
+    }
+
+    /* Footer */
+    .footer {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 18px 24px 36px;
+      border-top: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(23, 25, 35, 0.45);
+      z-index: 100;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      background: var(--bg-card);
+      border-radius: var(--radius-xl);
+      max-width: 600px;
+      width: 100%;
+      max-height: calc(100vh - 40px);
+      overflow-y: auto;
+      padding: 26px;
+      box-shadow: 0 20px 44px rgba(23, 25, 35, 0.22);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+      gap: 12px;
+    }
+
+    .modal-title {
+      font-size: 20px;
+      font-weight: 800;
+      color: var(--text-primary);
+    }
+
+    .close-btn {
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-muted);
+      color: var(--text-primary);
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .modal-body p {
+      font-size: 13.5px;
+      color: var(--text-secondary);
+      margin-bottom: 11px;
+      line-height: 1.55;
+    }
+
+    .modal-body ul {
+      padding-left: 18px;
+      margin-bottom: 12px;
+      font-size: 13.5px;
+      color: var(--text-secondary);
+      line-height: 1.55;
+    }
+
+    .modal-body li {
+      margin-bottom: 6px;
+    }
+
+    /* Desktop >= 980px: keep mobile-collapsible panels always open and non-toggleable */
+    @media (min-width: 980px) {
+      .mobile-collapsible .panel-toggle-header {
+        pointer-events: none;
+      }
+      .mobile-collapsible .panel-body {
+        display: block !important;
+      }
+    }
+
+    /* Below 980px: single column reordered with collapsible secondary panels */
+    @media (max-width: 979px) {
+      .dashboard-grid {
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 16px;
+      }
+
+      .col-left,
+      .col-right {
+        display: contents;
+      }
+
+      .dashboard-grid .card,
+      .dashboard-grid .summary-hero,
+      .dashboard-grid .home-days-card {
+        width: 100%;
+      }
+
+      #cardRegimen { order: 1; }
+      #cardHero { order: 2; }
+      #cardHomeDays { order: 3; }
+      #cardChart { order: 4; }
+      #cardControls { order: 5; }
+      #cardImmunoSettings { order: 6; }
+      #cardVisitTimes { order: 7; }
+      #cardBreakdown { order: 8; }
+      #cardTimeline { order: 9; }
+
+      .mobile-collapsible .panel-toggle-header {
+        cursor: pointer;
+        min-height: 44px;
+      }
+
+      .mobile-collapsible .panel-chevron {
+        display: inline-flex;
+      }
+
+      .mobile-collapsible .panel-body {
+        display: none;
+      }
+
+      .mobile-collapsible.is-open .panel-body {
+        display: block;
+      }
+
+      .context-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .timeline-strip {
+        grid-template-columns: 1fr;
+      }
+
+      .timeline-arrow {
+        transform: rotate(90deg);
+        padding: 2px 0;
+      }
+    }
+
+    /* Below 600px: mobile phone ergonomics */
+    @media (max-width: 599px) {
+      .beta-banner-inner {
+        padding: 8px 14px;
+        font-size: 12px;
+      }
+
+      .topbar-inner {
+        padding: 10px 14px;
+        gap: 10px;
+      }
+
+      .brand-icon {
+        width: 34px;
+        height: 34px;
+      }
+
+      .brand-title {
+        font-size: 18px;
+      }
+
+      .brand-divider,
+      .brand-sub {
+        display: none;
+      }
+
+      .guide-btn {
+        min-height: 44px;
+        padding: 8px 12px;
+      }
+
+      .container {
+        padding: 16px 14px 32px;
+      }
+
+      .page-header {
+        margin-bottom: 16px;
+        gap: 10px;
+      }
+
+      .page-title {
+        font-size: 26px;
+      }
+
+      .card,
+      .home-days-card {
+        padding: 16px;
+        border-radius: 16px;
+      }
+
+      .summary-hero {
+        padding: 20px 18px 18px;
+        border-radius: 16px;
+      }
+
+      .summary-hero-top {
+        gap: 12px;
+        margin-bottom: 14px;
+      }
+
+      .summary-big-time {
+        font-size: 38px;
+        margin: 8px 0 0;
+      }
+
+      .clock-decoration {
+        width: 84px;
+        height: 84px;
+        margin: -6px -8px 0 0;
+        opacity: 0.85;
+      }
+
+      .summary-metrics-grid {
+        gap: 10px;
+      }
+
+      .metric-value {
+        font-size: 18px;
+      }
+
+      .home-days-number {
+        font-size: 32px;
+      }
+
+      /* Prevent iOS zoom and guarantee >= 44px touch targets */
+      .regimen-select,
+      .travel-input,
+      .mini-num-box input,
+      .course-fx-input {
+        font-size: 16px;
+      }
+
+      .regimen-select {
+        min-height: 48px;
+      }
+
+      .travel-box {
+        min-height: 44px;
+        width: 136px;
+      }
+
+      .mini-num-box {
+        min-height: 44px;
+        width: 106px;
+      }
+
+      .course-fx-input-wrap {
+        min-height: 40px;
+        width: 78px;
+      }
+
+      .link-action,
+      .reset-btn {
+        min-height: 44px;
+        display: inline-flex;
+        align-items: center;
+      }
+
+      /* Wrapping segmented controls with >= 44px targets */
+      .segmented,
+      .segmented.two-col,
+      .segmented.five-col {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+
+      .segmented .seg-btn {
+        flex: 1 1 calc(50% - 6px);
+        min-height: 44px;
+        font-size: 13.5px;
+        padding: 9px 8px;
+      }
+
+      .segmented.five-col .seg-btn {
+        flex: 1 1 calc(33.33% - 6px);
+        min-height: 44px;
+        font-size: 13.5px;
+        padding: 9px 6px;
+      }
+
+      .range-slider {
+        min-height: 44px;
+      }
+
+      .tick-mobile-hide {
+        display: none;
+      }
+
+      .switch {
+        width: 48px;
+        height: 28px;
+      }
+
+      .slider:before {
+        height: 22px;
+        width: 22px;
+      }
+
+      .switch input:checked + .slider:before {
+        transform: translateX(20px);
+      }
+
+      .switch.small {
+        width: 44px;
+        height: 26px;
+      }
+
+      .switch.small .slider:before {
+        height: 20px;
+        width: 20px;
+      }
+
+      .switch.small input:checked + .slider:before {
+        transform: translateX(18px);
+      }
+
+      .advanced-course-grid {
+        grid-template-columns: 1fr;
+      }
+
+      /* Chart rows: Line 1 label+badge, Line 2 full-width bar, Line 3 metrics >= 12px */
+      .chart-row {
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 7px;
+        padding: 11px 10px;
+        min-height: 44px;
+      }
+
+      .chart-row-label {
+        order: 1;
+        font-size: 13.5px;
+      }
+
+      .chart-track {
+        order: 2;
+        width: 100%;
+      }
+
+      .chart-row-meta {
+        order: 3;
+        font-size: 12.5px;
+        white-space: normal;
+        line-height: 1.35;
+      }
+
+      .footer {
+        padding: 16px 14px 28px;
+      }
+
+      /* Full-screen scrollable modal on phones */
+      .modal-backdrop {
+        padding: 0;
+        align-items: stretch;
+      }
+
+      .modal-card {
+        max-width: 100%;
+        width: 100%;
+        height: 100dvh;
+        max-height: 100dvh;
+        border-radius: 0;
+        border: none;
+        padding: 20px 16px 28px;
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
+      }
+
+      .close-btn {
+        width: 44px;
+        height: 44px;
+        font-size: 18px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="beta-banner" role="note" aria-label="Beta notice">
+    <div class="beta-banner-inner">
+      <span class="beta-badge">Beta</span>
+      <span>Early mockup vibe-coded over a few hours. Anything here can be modified.</span>
+    </div>
+  </div>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="9"></circle>
+            <polyline points="12 7 12 12 15.5 14"></polyline>
+          </svg>
+        </div>
+        <span class="brand-title">RT Time Tox</span>
+        <span class="brand-divider" aria-hidden="true"></span>
+        <span class="brand-sub">Radiation Oncology Estimator</span>
+      </div>
+      <button type="button" class="guide-btn" id="openGuideBtn">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="10"></circle>
+          <line x1="12" y1="16" x2="12" y2="12"></line>
+          <line x1="12" y1="8" x2="12.01" y2="8"></line>
+        </svg>
+        Guide
+      </button>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="page-header">
+      <div>
+        <div class="kicker">Radiation Oncology / Time Toxicity</div>
+        <h1 class="page-title">Treatment time</h1>
+        <p class="page-subtitle">Time toxicity is less often discussed in radiotherapy than clinical adverse events, even though visit schedules vary widely across courses.</p>
+      </div>
+      <div class="draft-pill">Beta concept mockup</div>
+    </div>
+
+    <div class="dashboard-grid">
+      <!-- LEFT COLUMN (Desktop) -->
+      <div class="col-left">
+        <!-- 1. Regimen and Curative Slider -->
+        <section class="card" id="cardRegimen" aria-label="Regimen selection">
+          <div class="card-header-row">
+            <label for="regimenSelect" class="section-label">Regimen</label>
+            <button type="button" class="link-action" id="jumpCompareBtn">+ Compare regimens</button>
+          </div>
+
+          <div class="regimen-box">
+            <div class="select-wrap">
+              <select id="regimenSelect" class="regimen-select" aria-label="Select treatment regimen">
+                <option value="palliative1" id="optPalliative1">Palliative single fraction (for example bone metastases)</option>
+                <option value="sbrt1" id="optSbrt1">SBRT 1 fraction (oligometastatic)</option>
+                <option value="sbrt5" id="optSbrt5" selected>SBRT 5 fractions (oligometastatic)</option>
+                <option value="curative" id="optCurative">Curative course (35 fx, about 7 weeks)</option>
+                <option value="immuno" id="optImmuno">Example: Immunotherapy q3 weeks (1 year)</option>
+              </select>
+              <svg class="select-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="6 9 12 15 18 9"></polyline>
+              </svg>
+            </div>
+            <div class="select-meta" id="regimenMeta">Oligometastatic disease | 5 fractions | 1 to 2 weeks</div>
+          </div>
+
+          <!-- Curative Course Slider (1 to 45 treatments) -->
+          <div class="sub-control-box" id="curativeSliderBox" style="display:none;">
+            <div class="sub-control-top">
+              <label for="curativeFractionsRange">Curative treatments</label>
+              <span class="sub-control-val" id="curativeSliderVal">35 fx (about 7 weeks)</span>
+            </div>
+            <input type="range" id="curativeFractionsRange" class="range-slider" min="1" max="45" step="1" value="35" aria-label="Curative course treatments from 1 to 45">
+            <div class="range-labels">
+              <span>1 fx</span>
+              <span class="tick-mobile-hide">10 fx</span>
+              <span>15 fx</span>
+              <span class="tick-mobile-hide">25 fx</span>
+              <span>30 fx</span>
+              <span class="tick-mobile-hide">35 fx</span>
+              <span>45 fx</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. Schedule Controls (Horizon, Travel, Simulation-free Palliative, Rinse and Repeat) -->
+        <section class="card" id="cardControls" aria-label="Schedule and workflow options">
+          <div class="control-group">
+            <span class="control-label">Time horizon</span>
+            <div class="segmented" id="horizonControl" role="group" aria-label="Time horizon">
+              <button type="button" class="seg-btn" data-horizon="90">3 mo</button>
+              <button type="button" class="seg-btn" data-horizon="180">6 mo</button>
+              <button type="button" class="seg-btn active" data-horizon="365">1 yr</button>
+              <button type="button" class="seg-btn" data-horizon="730">2 yr</button>
+            </div>
+          </div>
+
+          <div class="inline-input-row">
+            <label for="travelInput" class="section-label">One-way travel</label>
+            <div class="travel-box">
+              <input type="number" id="travelInput" class="travel-input" min="0" max="240" step="5" value="20" aria-label="One-way travel minutes">
+              <span class="travel-unit">min</span>
+            </div>
+          </div>
+
+          <!-- Simulation-free Palliative RT Toggle -->
+          <div class="toggle-panel" id="simFreePanel">
+            <div class="toggle-row">
+              <div>
+                <div class="toggle-title">
+                  <span>Simulation-free palliative RT</span>
+                  <span class="mini-tag" id="simFreeBadge">Palliative 1 fx</span>
+                </div>
+                <div class="toggle-desc" id="simFreeDesc">Applies only to palliative single fraction. Turning this on selects palliative 1 fx and collapses consult, simulation, and treatment into 1 visit.</div>
+              </div>
+              <label class="switch" aria-label="Toggle simulation-free palliative RT">
+                <input type="checkbox" id="simFreeToggle">
+                <span class="slider"></span>
+              </label>
+            </div>
+            <div class="policy-note">Likely applies mainly to single-fraction palliative treatment (for example, 1 fraction for palliative bone metastases). Practices are not currently incentivized to adopt simulation-free setups.</div>
+          </div>
+
+          <!-- Rinse and Repeat Mode for Oligometastatic SBRT -->
+          <div class="toggle-panel" id="rinsePanel">
+            <div class="toggle-row">
+              <div>
+                <div class="toggle-title">
+                  <span>Rinse and repeat mode</span>
+                  <span class="mini-tag">Oligometastatic SBRT</span>
+                </div>
+                <div class="toggle-desc" id="rinseDesc">Model 1 to 10 SBRT courses spread across the time horizon to see cumulative modeled visits versus a single course.</div>
+              </div>
+              <label class="switch" aria-label="Toggle rinse and repeat mode">
+                <input type="checkbox" id="rinseToggle">
+                <span class="slider"></span>
+              </label>
+            </div>
+
+            <div class="rinse-controls" id="rinseControls" style="display:none;">
+              <div class="rinse-field">
+                <div class="rinse-field-head">
+                  <label for="rinseCoursesRange">Number of SBRT courses</label>
+                  <span class="sub-control-val" id="rinseCoursesVal">3 courses</span>
+                </div>
+                <input type="range" id="rinseCoursesRange" class="range-slider" min="1" max="10" step="1" value="3" aria-label="Number of SBRT courses from 1 to 10">
+                <div class="range-labels">
+                  <span>1</span>
+                  <span class="tick-mobile-hide">2</span>
+                  <span>3</span>
+                  <span class="tick-mobile-hide">4</span>
+                  <span>5</span>
+                  <span class="tick-mobile-hide">6</span>
+                  <span class="tick-mobile-hide">7</span>
+                  <span class="tick-mobile-hide">8</span>
+                  <span class="tick-mobile-hide">9</span>
+                  <span>10</span>
+                </div>
+                <div class="rinse-hint">Starting example when exploring repeat courses: 2 to 3 courses.</div>
+              </div>
+
+              <div class="rinse-adv-bar">
+                <div>
+                  <span class="rinse-adv-label">Advanced</span>
+                  <span class="rinse-adv-sub">Edit fractions individually for each course (1 to 10 fx)</span>
+                </div>
+                <label class="switch small" aria-label="Toggle advanced per-course fractions">
+                  <input type="checkbox" id="rinseAdvancedToggle">
+                  <span class="slider"></span>
+                </label>
+              </div>
+
+              <!-- Basic Mode: 1 to 5 fractions applied to all courses -->
+              <div class="rinse-field" id="rinseBasicBox">
+                <div class="rinse-field-head">
+                  <span>Fractions per course (all courses)</span>
+                  <span class="sub-control-val" id="rinseBasicFxVal">5 fx each</span>
+                </div>
+                <div class="segmented five-col" id="rinseBasicFxControl" role="group" aria-label="Fractions per course from 1 to 5">
+                  <button type="button" class="seg-btn" data-fx="1">1 fx</button>
+                  <button type="button" class="seg-btn" data-fx="2">2 fx</button>
+                  <button type="button" class="seg-btn" data-fx="3">3 fx</button>
+                  <button type="button" class="seg-btn" data-fx="4">4 fx</button>
+                  <button type="button" class="seg-btn active" data-fx="5">5 fx</button>
+                </div>
+              </div>
+
+              <!-- Advanced Mode: each course editable from 1 to 10 fractions -->
+              <div class="rinse-field" id="rinseAdvancedBox" style="display:none;">
+                <div class="rinse-field-head">
+                  <span>Fractions per course (1 to 10 each)</span>
+                  <span class="sub-control-val" id="rinseAdvTotalFxVal">15 total fx</span>
+                </div>
+                <div class="advanced-course-grid" id="advancedCourseGrid"></div>
+              </div>
+
+              <div class="rinse-dots" aria-hidden="true">
+                <span style="font-size:11px;color:var(--text-muted);font-weight:600;">Start</span>
+                <div class="rinse-dot-bar" id="rinseDotBar"></div>
+                <span style="font-size:11px;color:var(--text-muted);font-weight:600;" id="rinseEndLabel">1 yr</span>
+              </div>
+              <div class="rinse-compare-strip" id="rinseCompareStrip"></div>
+            </div>
+
+            <div class="rinse-disclaimer">Multiple courses are uncommon. Repeat courses are most often seen with brain metastases, where repeat SRS is common.</div>
+          </div>
+        </section>
+
+        <!-- 3. Secondary Panel: Example Immunotherapy Settings (collapsible on mobile) -->
+        <section class="card mobile-collapsible" id="cardImmunoSettings" aria-label="Example immunotherapy settings">
+          <button type="button" class="panel-toggle-header" data-collapse-target="cardImmunoSettings" aria-expanded="false">
+            <span class="panel-toggle-left">
+              <span class="section-label">Example immunotherapy settings</span>
+              <span class="mini-tag example-tag" id="immunoHeaderPill">q3 weeks, 1 year</span>
+            </span>
+            <span class="panel-toggle-right">
+              <svg class="panel-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="6 9 12 15 18 9"></polyline>
+              </svg>
+            </span>
+          </button>
+
+          <div class="panel-body">
+            <div class="comparator-fields">
+              <div>
+                <div class="comparator-field-label">
+                  <span>Duration</span>
+                  <span id="immunoDurSummary" style="color:var(--coral-text);">1 year</span>
+                </div>
+                <div class="segmented compact" id="immunoDurationControl" role="group" aria-label="Immunotherapy comparator duration">
+                  <button type="button" class="seg-btn" data-dur="180">6 mo</button>
+                  <button type="button" class="seg-btn active" data-dur="365">1 yr</button>
+                  <button type="button" class="seg-btn" data-dur="730">2 yr</button>
+                  <button type="button" class="seg-btn" data-dur="indefinite">Indefinite</button>
+                </div>
+              </div>
+              <div>
+                <div class="comparator-field-label">
+                  <span>Infusion interval</span>
+                  <span id="immunoIntSummary" style="color:var(--coral-text);">Every 3 weeks</span>
+                </div>
+                <div class="segmented two-col compact" id="immunoIntervalControl" role="group" aria-label="Immunotherapy infusion interval">
+                  <button type="button" class="seg-btn active" data-interval="21">q3 weeks</button>
+                  <button type="button" class="seg-btn" data-interval="42">q6 weeks</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 4. Secondary Panel: Adjust Visit Times (toggleable on desktop and mobile) -->
+        <section class="card" id="cardVisitTimes" aria-label="Adjust visit times">
+          <button type="button" class="adjust-btn" id="adjustToggleBtn" aria-expanded="false" aria-controls="adjustPanel">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="4" y1="21" x2="4" y2="14"></line>
+              <line x1="4" y1="10" x2="4" y2="3"></line>
+              <line x1="12" y1="21" x2="12" y2="12"></line>
+              <line x1="12" y1="8" x2="12" y2="3"></line>
+              <line x1="20" y1="21" x2="20" y2="16"></line>
+              <line x1="20" y1="12" x2="20" y2="3"></line>
+              <line x1="1" y1="14" x2="7" y2="14"></line>
+              <line x1="9" y1="8" x2="15" y2="8"></line>
+              <line x1="17" y1="16" x2="23" y2="16"></line>
+            </svg>
+            <span id="adjustBtnText">Adjust visit times</span>
+          </button>
+
+          <div class="adjust-panel" id="adjustPanel">
+            <div class="adjust-header">
+              <span class="adjust-title">Editable illustrative assumptions</span>
+              <button type="button" class="reset-btn" id="resetAssumptionsBtn">Reset defaults</button>
+            </div>
+            <div class="assumption-grid">
+              <div class="assumption-row">
+                <div>
+                  <label for="inputRtTable" class="assumption-name">RT time on the table</label>
+                  <span class="assumption-sub">Active setup and beam delivery per fraction</span>
+                </div>
+                <div class="mini-num-box">
+                  <input type="number" id="inputRtTable" min="5" max="120" step="5" value="30">
+                  <span>min</span>
+                </div>
+              </div>
+              <div class="assumption-row">
+                <div>
+                  <label for="inputRtWait" class="assumption-name">RT check-in and waiting</label>
+                  <span class="assumption-sub">Added to each separate RT treatment visit</span>
+                </div>
+                <div class="mini-num-box">
+                  <input type="number" id="inputRtWait" min="0" max="120" step="5" value="30">
+                  <span>min</span>
+                </div>
+              </div>
+              <div class="assumption-row">
+                <div>
+                  <label for="inputSim" class="assumption-name">Simulation visit</label>
+                  <span class="assumption-sub">CT simulation and immobilization planning</span>
+                </div>
+                <div class="mini-num-box">
+                  <input type="number" id="inputSim" min="15" max="240" step="5" value="90">
+                  <span>min</span>
+                </div>
+              </div>
+              <div class="assumption-row">
+                <div>
+                  <label for="inputConsult" class="assumption-name">Consult visit</label>
+                  <span class="assumption-sub">Initial evaluation and treatment discussion</span>
+                </div>
+                <div class="mini-num-box">
+                  <input type="number" id="inputConsult" min="15" max="240" step="5" value="90">
+                  <span>min</span>
+                </div>
+              </div>
+              <div class="assumption-row">
+                <div>
+                  <label for="inputOtv" class="assumption-name">Weekly on-treatment visit</label>
+                  <span class="assumption-sub">Extra clinic check per 5 fractions (same day as RT)</span>
+                </div>
+                <div class="mini-num-box">
+                  <input type="number" id="inputOtv" min="0" max="90" step="5" value="20">
+                  <span>min</span>
+                </div>
+              </div>
+              <div class="assumption-row">
+                <div>
+                  <label for="inputImmuno" class="assumption-name">Immunotherapy visit (example)</label>
+                  <span class="assumption-sub">Includes labs, clinic check, and infusion</span>
+                </div>
+                <div class="mini-num-box">
+                  <input type="number" id="inputImmuno" min="30" max="480" step="15" value="180">
+                  <span>min</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <p class="card-footnote" id="assumptionsFootnote">Illustrative times: RT visit 30 min on table plus 30 min check-in and waiting; simulation 90 min; consult 90 min; weekly on-treatment visit 20 min during RT; example immunotherapy 3h including labs and infusion.</p>
+        </section>
+
+        <!-- 5. Secondary Panel: Visit Breakdown (collapsible on mobile) -->
+        <section class="card mobile-collapsible" id="cardBreakdown" aria-label="Visit breakdown by appointment type">
+          <button type="button" class="panel-toggle-header" data-collapse-target="cardBreakdown" aria-expanded="false">
+            <span class="panel-toggle-left">
+              <span class="section-label">Visit breakdown</span>
+              <span class="mini-tag" id="breakdownTag">Single course</span>
+            </span>
+            <span class="panel-toggle-right">
+              <svg class="panel-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="6 9 12 15 18 9"></polyline>
+              </svg>
+            </span>
+          </button>
+
+          <div class="panel-body">
+            <div class="breakdown-list">
+              <div class="breakdown-row">
+                <div class="breakdown-left">
+                  <div class="breakdown-name" id="rowConsultTitle">Consult</div>
+                  <div class="breakdown-detail" id="rowConsultDetail">Initial radiation oncology consultation</div>
+                </div>
+                <div class="breakdown-right">
+                  <span class="count-badge" id="rowConsultCount">1 visit</span>
+                  <span class="hours-val" id="rowConsultHours">1h 30m</span>
+                </div>
+              </div>
+
+              <div class="breakdown-row">
+                <div class="breakdown-left">
+                  <div class="breakdown-name">Simulation appointments</div>
+                  <div class="breakdown-detail" id="rowSimDetail">CT planning and immobilization session</div>
+                </div>
+                <div class="breakdown-right">
+                  <span class="count-badge" id="rowSimCount">1 visit</span>
+                  <span class="hours-val" id="rowSimHours">1h 30m</span>
+                </div>
+              </div>
+
+              <div class="breakdown-row">
+                <div class="breakdown-left">
+                  <div class="breakdown-name" id="rowTxTitle">Treatment appointments</div>
+                  <div class="breakdown-detail" id="rowTxDetail">5 fractions + 1 weekly on-treatment visit on treatment day</div>
+                </div>
+                <div class="breakdown-right">
+                  <span class="count-badge" id="rowTxCount">5 visits</span>
+                  <span class="hours-val" id="rowTxHours">5h 20m</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="breakdown-total">
+              <span id="breakdownTravelSummary">Round-trip travel across 7 visits: 4h 40m</span>
+              <strong id="breakdownCenterTotal">At center: 8h 20m</strong>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- RIGHT COLUMN (Desktop) -->
+      <div class="col-right">
+        <!-- Dark Purple Total Time Summary Card -->
+        <section class="summary-hero" id="cardHero" aria-label="Total treatment time summary">
+          <div class="summary-hero-top">
+            <div class="summary-hero-main">
+              <div class="summary-top-meta">
+                <span id="summaryHorizonLabel">Total time | 1 year (365 days)</span>
+                <span class="course-status-pill" id="summaryStatusPill">Course complete; follow-up, imaging, and unscheduled care not modeled</span>
+              </div>
+
+              <div class="summary-big-time" id="summaryTotalTime">13h</div>
+            </div>
+
+            <svg class="clock-decoration" viewBox="0 0 200 200" fill="none" aria-hidden="true">
+              <g stroke="rgba(199, 193, 240, 0.34)" stroke-width="2" stroke-linecap="round">
+                <line x1="100" y1="14" x2="100" y2="28"></line>
+                <line x1="100" y1="172" x2="100" y2="186"></line>
+                <line x1="14" y1="100" x2="28" y2="100"></line>
+                <line x1="172" y1="100" x2="186" y2="100"></line>
+                <line x1="143" y1="25" x2="136" y2="37"></line>
+                <line x1="175" y1="57" x2="163" y2="64"></line>
+                <line x1="175" y1="143" x2="163" y2="136"></line>
+                <line x1="143" y1="175" x2="136" y2="163"></line>
+                <line x1="57" y1="175" x2="64" y2="163"></line>
+                <line x1="25" y1="143" x2="37" y2="136"></line>
+                <line x1="25" y1="57" x2="37" y2="64"></line>
+                <line x1="57" y1="25" x2="64" y2="37"></line>
+              </g>
+              <g stroke="rgba(199, 193, 240, 0.18)" stroke-width="1.5" stroke-linecap="round">
+                <circle cx="100" cy="100" r="78" stroke-dasharray="2 7"></circle>
+              </g>
+              <line x1="100" y1="100" x2="100" y2="50" stroke="#9ec9e8" stroke-width="4.5" stroke-linecap="round"></line>
+              <line x1="100" y1="100" x2="138" y2="122" stroke="#9ec9e8" stroke-width="4.5" stroke-linecap="round"></line>
+              <circle cx="100" cy="100" r="6" fill="#9ec9e8"></circle>
+            </svg>
+          </div>
+
+          <div class="summary-divider"></div>
+
+          <div class="summary-metrics-grid">
+            <div>
+              <div class="metric-label">At center</div>
+              <div class="metric-value" id="summaryAtCenter">8h 20m</div>
+            </div>
+            <div>
+              <div class="metric-label">Travel</div>
+              <div class="metric-value" id="summaryTravel">4h 40m</div>
+            </div>
+            <div>
+              <div class="metric-label">Visits</div>
+              <div class="metric-value" id="summaryVisits">7</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Prominent Home Days Metric Card -->
+        <section class="home-days-card" id="cardHomeDays" aria-label="Home days without a modeled treatment visit">
+          <div class="home-days-top">
+            <div>
+              <div class="home-days-kicker">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M3 10.5L12 3l9 7.5"></path>
+                  <path d="M5 9.5V20h14V9.5"></path>
+                </svg>
+                Home days (no modeled treatment visit)
+              </div>
+              <div class="home-days-big">
+                <span class="home-days-number" id="homeDaysValue">358</span>
+                <span class="home-days-of" id="homeDaysOf">of 365 days without a modeled treatment visit</span>
+              </div>
+            </div>
+            <span class="home-days-pct" id="homeDaysPct">98.1% home days</span>
+          </div>
+
+          <div class="home-bar-track" aria-hidden="true">
+            <div class="home-bar-fill" id="homeBarFill" style="width:98.1%;"></div>
+            <div class="home-bar-visit" id="homeBarVisit" style="width:1.9%;"></div>
+          </div>
+
+          <div class="home-bar-legend">
+            <div class="legend-pair">
+              <span class="legend-item"><span class="swatch" style="background:#1d8a68;"></span><span id="legendHomeText">358 home days</span></span>
+              <span class="legend-item"><span class="swatch" style="background:var(--purple-primary);"></span><span id="legendVisitText">7 visit days</span></span>
+            </div>
+            <span id="homeDaysPace">Short SBRT course</span>
+          </div>
+
+          <div class="cap-warning-note" id="capWarningNote"></div>
+          <div class="home-compare-note" id="homeCompareNote"></div>
+        </section>
+
+        <!-- Horizontal Bar Chart Comparison (6 clickable rows) -->
+        <section class="card" id="cardChart" aria-label="Cumulative hours comparison across regimens">
+          <div class="card-header-row">
+            <div>
+              <span class="section-label">Cumulative hours across regimens</span>
+              <div style="font-size:12.5px;color:var(--text-secondary);margin-top:2px;">Select any row to inspect that regimen. Includes at-center time plus round-trip travel.</div>
+            </div>
+            <span class="mini-tag" id="chartHorizonTag">Over 1 yr</span>
+          </div>
+
+          <div class="chart-list" id="chartList"></div>
+
+          <div class="chart-note" id="chartKeyPattern"></div>
+
+          <div class="chart-disclaimer" id="chartDisclaimer">
+            The immunotherapy comparator is a placeholder for comparison purposes only. Radiotherapy time toxicity should be evaluated separately from systemic therapy time toxicity.
+          </div>
+        </section>
+
+        <!-- Pre-treatment Waiting Time Timeline Strip (collapsible on mobile) -->
+        <section class="card mobile-collapsible" id="cardTimeline" aria-label="Pre-treatment calendar timeline">
+          <button type="button" class="panel-toggle-header" data-collapse-target="cardTimeline" aria-expanded="false">
+            <span class="panel-toggle-left">
+              <span class="section-label">Pre-treatment calendar timeline</span>
+              <span class="waiting-badge" id="timelineHeaderBadge">Waiting time, not visits</span>
+            </span>
+            <span class="panel-toggle-right">
+              <svg class="panel-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="6 9 12 15 18 9"></polyline>
+              </svg>
+            </span>
+          </button>
+
+          <div class="panel-body">
+            <p style="font-size:12.5px;color:var(--text-secondary);margin-bottom:8px;">Calendar waiting periods before treatment starts are tracked separately from clinic visits and do not count as treatment days.</p>
+
+            <div class="timeline-strip">
+              <div class="timeline-step waiting">
+                <span class="step-tag">Waiting time, not visits</span>
+                <div class="step-title">Insurance approval</div>
+                <div class="step-duration" id="insuranceDuration">1 to 2 weeks</div>
+              </div>
+
+              <div class="timeline-arrow" aria-hidden="true">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                  <line x1="5" y1="12" x2="19" y2="12"></line>
+                  <polyline points="12 5 19 12 12 19"></polyline>
+                </svg>
+              </div>
+
+              <div class="timeline-step waiting" id="planningStepBox">
+                <span class="step-tag" id="planningStepTag">Waiting time, not visits</span>
+                <div class="step-title" id="planningStepTitle">Planning and physics QA</div>
+                <div class="step-duration" id="planningDuration">1 to 2 weeks</div>
+              </div>
+
+              <div class="timeline-arrow" aria-hidden="true">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                  <line x1="5" y1="12" x2="19" y2="12"></line>
+                  <polyline points="12 5 19 12 12 19"></polyline>
+                </svg>
+              </div>
+
+              <div class="timeline-step active-tx" id="timelineCourseBox">
+                <span class="step-tag" id="timelineCourseTag">Active treatment course</span>
+                <div class="step-title" id="timelineCourseTitle">SBRT 5 fractions</div>
+                <div class="step-duration" id="timelineCourseDuration">1 to 2 weeks (5 fractions)</div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <!-- Clinical Context Takeaways (2 cards) -->
+    <section class="context-grid" aria-label="Clinical perspective on radiotherapy time toxicity">
+      <div class="context-card">
+        <div class="context-title">1 fraction to 9 weeks</div>
+        <p class="context-body">Radiotherapy schedules span a wide range, from single-fraction palliative treatment and 1 to 5 fractions of stereotactic body radiotherapy (SBRT) for oligometastatic disease to multi-week daily curative courses.</p>
+      </div>
+      <div class="context-card">
+        <div class="context-title">Visit burden scales with treatments</div>
+        <p class="context-body">Modeled clinic hours and travel scale directly with the number of scheduled treatments, from a single visit up to protracted multi-week regimens. Follow-up visits, imaging, and unscheduled care for adverse events are not modeled.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <span>Sample concept mockup. Illustrative times only, not patient data.</span>
+    <span>RT Time Tox | Beta mockup, open to revision</span>
+  </footer>
+
+  <!-- Guide Modal -->
+  <div class="modal-backdrop" id="guideModal" role="dialog" aria-modal="true" aria-labelledby="guideModalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 class="modal-title" id="guideModalTitle">About RT Time Tox</h2>
+        <button type="button" class="close-btn" id="closeGuideBtn" aria-label="Close guide">x</button>
+      </div>
+      <div class="modal-body">
+        <p>Time toxicity refers to the days and hours patients spend coordinating, traveling to, and receiving medical care. In radiation oncology, counseling often focuses on clinical adverse events rather than visit time, including for older adults balancing travel and caregiver schedules.</p>
+        <ul>
+          <li><strong>Regimens:</strong> Compare palliative single fraction, oligometastatic SBRT (1 or 5 fractions), a flexible curative course slider (1 to 45 treatments), and an example immunotherapy schedule.</li>
+          <li><strong>Home days:</strong> Counts calendar days in the selected horizon with no modeled treatment visit. Follow-up appointments, surveillance imaging, and unscheduled care are not modeled.</li>
+          <li><strong>Rinse and repeat SBRT:</strong> Models 1 to 10 SBRT courses (default 3), with Basic mode (1 to 5 fractions per course) or Advanced mode (1 to 10 fractions per individual course). Multiple courses are uncommon. Repeat courses are most often seen with brain metastases, where repeat SRS is common.</li>
+          <li><strong>Simulation-free palliative RT:</strong> Applies only to palliative single fraction, collapsing consult, simulation, and treatment from three separate visits into one. Practices are not currently incentivized to adopt simulation-free setups.</li>
+          <li><strong>Waiting time vs visits:</strong> Insurance approval (1 to 2 weeks) and planning and physics QA (1 to 2 weeks) are shown separately as calendar waiting time, not clinic visits.</li>
+        </ul>
+        <p style="margin-bottom:0;font-weight:600;color:var(--text-primary);">Sample concept mockup. Illustrative times only, not patient data.</p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const DEFAULTS = {
+        rtTableMin: 30,
+        rtWaitMin: 30,
+        simMin: 90,
+        consultMin: 90,
+        otvMin: 20,
+        immunoMin: 180
+      };
+
+      const HORIZON_LABELS = {
+        90: { short: "3 mo", full: "3 months (90 days)" },
+        180: { short: "6 mo", full: "6 months (180 days)" },
+        365: { short: "1 yr", full: "1 year (365 days)" },
+        730: { short: "2 yr", full: "2 years (730 days)" }
+      };
+
+      const IMMUNO_DURATION_LABELS = {
+        "180": { short: "6 mo", full: "6 months", days: 180 },
+        "365": { short: "1 yr", full: "1 year", days: 365 },
+        "730": { short: "2 yr", full: "2 years", days: 730 },
+        "indefinite": { short: "indefinite", full: "indefinite", days: null }
+      };
+
+      const state = {
+        regimen: "sbrt5",
+        horizonDays: 365,
+        travelOneWayMin: 20,
+        simFree: false,
+        rinseEnabled: false,
+        rinseCourses: 3,
+        rinseAdvanced: false,
+        rinseBasicFx: 5,
+        rinseCourseFractions: [5, 5, 5, 5, 5, 5, 5, 5, 5, 5],
+        immunoDuration: "365",
+        immunoIntervalDays: 21,
+        curativeFractions: 35,
+        assumptions: Object.assign({}, DEFAULTS)
+      };
+
+      const el = {
+        regimenSelect: document.getElementById("regimenSelect"),
+        optPalliative1: document.getElementById("optPalliative1"),
+        optSbrt1: document.getElementById("optSbrt1"),
+        optSbrt5: document.getElementById("optSbrt5"),
+        optCurative: document.getElementById("optCurative"),
+        optImmuno: document.getElementById("optImmuno"),
+        regimenMeta: document.getElementById("regimenMeta"),
+        curativeSliderBox: document.getElementById("curativeSliderBox"),
+        curativeFractionsRange: document.getElementById("curativeFractionsRange"),
+        curativeSliderVal: document.getElementById("curativeSliderVal"),
+        horizonControl: document.getElementById("horizonControl"),
+        travelInput: document.getElementById("travelInput"),
+        simFreePanel: document.getElementById("simFreePanel"),
+        simFreeToggle: document.getElementById("simFreeToggle"),
+        simFreeBadge: document.getElementById("simFreeBadge"),
+        simFreeDesc: document.getElementById("simFreeDesc"),
+        rinsePanel: document.getElementById("rinsePanel"),
+        rinseToggle: document.getElementById("rinseToggle"),
+        rinseDesc: document.getElementById("rinseDesc"),
+        rinseControls: document.getElementById("rinseControls"),
+        rinseCoursesRange: document.getElementById("rinseCoursesRange"),
+        rinseCoursesVal: document.getElementById("rinseCoursesVal"),
+        rinseAdvancedToggle: document.getElementById("rinseAdvancedToggle"),
+        rinseBasicBox: document.getElementById("rinseBasicBox"),
+        rinseBasicFxVal: document.getElementById("rinseBasicFxVal"),
+        rinseBasicFxControl: document.getElementById("rinseBasicFxControl"),
+        rinseAdvancedBox: document.getElementById("rinseAdvancedBox"),
+        rinseAdvTotalFxVal: document.getElementById("rinseAdvTotalFxVal"),
+        advancedCourseGrid: document.getElementById("advancedCourseGrid"),
+        rinseDotBar: document.getElementById("rinseDotBar"),
+        rinseEndLabel: document.getElementById("rinseEndLabel"),
+        rinseCompareStrip: document.getElementById("rinseCompareStrip"),
+        cardImmunoSettings: document.getElementById("cardImmunoSettings"),
+        immunoHeaderPill: document.getElementById("immunoHeaderPill"),
+        immunoDurationControl: document.getElementById("immunoDurationControl"),
+        immunoIntervalControl: document.getElementById("immunoIntervalControl"),
+        immunoDurSummary: document.getElementById("immunoDurSummary"),
+        immunoIntSummary: document.getElementById("immunoIntSummary"),
+        adjustToggleBtn: document.getElementById("adjustToggleBtn"),
+        adjustBtnText: document.getElementById("adjustBtnText"),
+        adjustPanel: document.getElementById("adjustPanel"),
+        resetAssumptionsBtn: document.getElementById("resetAssumptionsBtn"),
+        inputRtTable: document.getElementById("inputRtTable"),
+        inputRtWait: document.getElementById("inputRtWait"),
+        inputSim: document.getElementById("inputSim"),
+        inputConsult: document.getElementById("inputConsult"),
+        inputOtv: document.getElementById("inputOtv"),
+        inputImmuno: document.getElementById("inputImmuno"),
+        assumptionsFootnote: document.getElementById("assumptionsFootnote"),
+        breakdownTag: document.getElementById("breakdownTag"),
+        rowConsultTitle: document.getElementById("rowConsultTitle"),
+        rowConsultDetail: document.getElementById("rowConsultDetail"),
+        rowConsultCount: document.getElementById("rowConsultCount"),
+        rowConsultHours: document.getElementById("rowConsultHours"),
+        rowSimDetail: document.getElementById("rowSimDetail"),
+        rowSimCount: document.getElementById("rowSimCount"),
+        rowSimHours: document.getElementById("rowSimHours"),
+        rowTxTitle: document.getElementById("rowTxTitle"),
+        rowTxDetail: document.getElementById("rowTxDetail"),
+        rowTxCount: document.getElementById("rowTxCount"),
+        rowTxHours: document.getElementById("rowTxHours"),
+        breakdownTravelSummary: document.getElementById("breakdownTravelSummary"),
+        breakdownCenterTotal: document.getElementById("breakdownCenterTotal"),
+        summaryHorizonLabel: document.getElementById("summaryHorizonLabel"),
+        summaryStatusPill: document.getElementById("summaryStatusPill"),
+        summaryTotalTime: document.getElementById("summaryTotalTime"),
+        summaryAtCenter: document.getElementById("summaryAtCenter"),
+        summaryTravel: document.getElementById("summaryTravel"),
+        summaryVisits: document.getElementById("summaryVisits"),
+        homeDaysValue: document.getElementById("homeDaysValue"),
+        homeDaysOf: document.getElementById("homeDaysOf"),
+        homeDaysPct: document.getElementById("homeDaysPct"),
+        homeBarFill: document.getElementById("homeBarFill"),
+        homeBarVisit: document.getElementById("homeBarVisit"),
+        legendHomeText: document.getElementById("legendHomeText"),
+        legendVisitText: document.getElementById("legendVisitText"),
+        homeDaysPace: document.getElementById("homeDaysPace"),
+        capWarningNote: document.getElementById("capWarningNote"),
+        homeCompareNote: document.getElementById("homeCompareNote"),
+        timelineHeaderBadge: document.getElementById("timelineHeaderBadge"),
+        insuranceDuration: document.getElementById("insuranceDuration"),
+        planningStepBox: document.getElementById("planningStepBox"),
+        planningStepTag: document.getElementById("planningStepTag"),
+        planningStepTitle: document.getElementById("planningStepTitle"),
+        planningDuration: document.getElementById("planningDuration"),
+        timelineCourseBox: document.getElementById("timelineCourseBox"),
+        timelineCourseTag: document.getElementById("timelineCourseTag"),
+        timelineCourseTitle: document.getElementById("timelineCourseTitle"),
+        timelineCourseDuration: document.getElementById("timelineCourseDuration"),
+        chartHorizonTag: document.getElementById("chartHorizonTag"),
+        chartList: document.getElementById("chartList"),
+        chartKeyPattern: document.getElementById("chartKeyPattern"),
+        jumpCompareBtn: document.getElementById("jumpCompareBtn"),
+        openGuideBtn: document.getElementById("openGuideBtn"),
+        closeGuideBtn: document.getElementById("closeGuideBtn"),
+        guideModal: document.getElementById("guideModal")
+      };
+
+      function plural(count, singular, pluralForm) {
+        return count === 1 ? singular : pluralForm;
+      }
+
+      function clampNumeric(rawValue, minVal, maxVal, fallback) {
+        if (rawValue === "" || rawValue === null || rawValue === undefined) {
+          return fallback;
+        }
+        const parsed = Number(rawValue);
+        if (!Number.isFinite(parsed)) {
+          return fallback;
+        }
+        const rounded = Math.round(parsed);
+        return Math.max(minVal, Math.min(maxVal, rounded));
+      }
+
+      function formatMinutes(totalMin) {
+        if (!Number.isFinite(totalMin)) return "0m";
+        const rounded = Math.max(0, Math.round(totalMin));
+        const h = Math.floor(rounded / 60);
+        const m = rounded % 60;
+        if (h === 0) return m + "m";
+        if (m === 0) return h + "h";
+        return h + "h " + m + "m";
+      }
+
+      function formatHoursDecimal(totalMin) {
+        if (!Number.isFinite(totalMin)) return "0.0h";
+        return (Math.max(0, totalMin) / 60).toFixed(1) + "h";
+      }
+
+      function formatPercent(val) {
+        if (!Number.isFinite(val)) return "0.0%";
+        return Math.max(0, Math.min(100, val)).toFixed(1) + "%";
+      }
+
+      function getImmunoIntervalShort() {
+        return state.immunoIntervalDays === 42 ? "q6 weeks" : "q3 weeks";
+      }
+
+      function getImmunoIntervalLong() {
+        return state.immunoIntervalDays === 42 ? "Every 6 weeks" : "Every 3 weeks";
+      }
+
+      function getImmunoDurationInfo() {
+        return IMMUNO_DURATION_LABELS[state.immunoDuration] || IMMUNO_DURATION_LABELS["365"];
+      }
+
+      function getImmunoDisplayName() {
+        const dur = getImmunoDurationInfo();
+        return "Example: Immunotherapy " + getImmunoIntervalShort() + " (" + dur.full + ")";
+      }
+
+      function getCurativeWeeksText(fx) {
+        const weeks = Math.max(1, Math.ceil(fx / 5));
+        return "about " + weeks + " " + plural(weeks, "week", "weeks");
+      }
+
+      function getCurativeLabel(fx) {
+        return "Curative course (" + fx + " fx, " + getCurativeWeeksText(fx) + ")";
+      }
+
+      function getRinseCourseFractions() {
+        const list = [];
+        for (let i = 0; i < state.rinseCourses; i++) {
+          if (state.rinseAdvanced) {
+            list.push(state.rinseCourseFractions[i]);
+          } else {
+            list.push(state.rinseBasicFx);
+          }
+        }
+        return list;
+      }
+
+      function describeRinseFractions(fxList) {
+        const totalFx = fxList.reduce(function (sum, n) { return sum + n; }, 0);
+        const allSame = fxList.every(function (n) { return n === fxList[0]; });
+        const count = fxList.length;
+
+        if (allSame) {
+          const perFx = fxList[0];
+          const fxWord = perFx + " " + plural(perFx, "fraction", "fractions");
+          if (count === 1) {
+            return {
+              dropdownLabel: "SBRT " + fxWord + " (rinse and repeat, 1 course)",
+              chartLabel: "SBRT " + fxWord + " (rinse and repeat: 1 course)",
+              metaText: "Oligometastatic disease | 1 course x " + fxWord + " | Rinse and repeat",
+              timelineTitle: "SBRT " + fxWord + " (1 course)",
+              totalFx: totalFx
+            };
+          }
+          return {
+            dropdownLabel: "SBRT " + fxWord + " x " + count + " courses (rinse and repeat)",
+            chartLabel: "SBRT " + fxWord + " (rinse and repeat: " + count + " courses)",
+            metaText: "Oligometastatic disease | " + count + " courses x " + fxWord + " (" + totalFx + " total fx) | Rinse and repeat",
+            timelineTitle: "SBRT " + fxWord + " (" + count + " courses)",
+            totalFx: totalFx
+          };
+        }
+
+        return {
+          dropdownLabel: "SBRT mixed fractions, " + count + " courses (" + totalFx + " total fx)",
+          chartLabel: "SBRT mixed fractions (rinse and repeat: " + count + " courses, " + totalFx + " total fx)",
+          metaText: "Oligometastatic disease | Courses: " + fxList.join(", ") + " fx (" + totalFx + " total fx) | Rinse and repeat",
+          timelineTitle: "SBRT mixed fractions (" + count + " courses)",
+          totalFx: totalFx
+        };
+      }
+
+      function getRegimenSpec(id) {
+        const curFx = state.curativeFractions;
+        const curWeeksText = getCurativeWeeksText(curFx);
+        const immunoDur = getImmunoDurationInfo();
+        const immunoIntShort = getImmunoIntervalShort();
+        const immunoIntLong = getImmunoIntervalLong();
+        const immunoMetaDur = immunoDur.days === null ? "No planned end date" : (immunoDur.full + " duration");
+
+        const specs = {
+          palliative1: {
+            id: "palliative1",
+            name: "Palliative single fraction (for example bone metastases)",
+            shortName: "Palliative 1 fraction",
+            isRT: true,
+            isSBRT: false,
+            allowsSimFree: true,
+            fractions: 1,
+            meta: state.simFree
+              ? "Palliative single fraction (for example bone metastases) | Simulation-free workflow (1 combined visit)"
+              : "Palliative single fraction (for example bone metastases) | Standard workflow (consult, simulation, and treatment)",
+            courseSpan: "1 day (1 fraction)",
+            pace: state.simFree ? "Single combined visit" : "Single-fraction palliative"
+          },
+          sbrt1: {
+            id: "sbrt1",
+            name: "SBRT 1 fraction (oligometastatic)",
+            shortName: "SBRT 1 fraction",
+            isRT: true,
+            isSBRT: true,
+            allowsSimFree: false,
+            fractions: 1,
+            meta: "Oligometastatic disease | 1 single fraction | Standard workflow",
+            courseSpan: "1 day (1 fraction)",
+            pace: "Single-session SBRT"
+          },
+          sbrt5: {
+            id: "sbrt5",
+            name: "SBRT 5 fractions (oligometastatic)",
+            shortName: "SBRT 5 fractions",
+            isRT: true,
+            isSBRT: true,
+            allowsSimFree: false,
+            fractions: 5,
+            meta: "Oligometastatic disease | 5 fractions | 1 to 2 weeks",
+            courseSpan: "1 to 2 weeks (5 fractions)",
+            pace: "Short SBRT course"
+          },
+          curative: {
+            id: "curative",
+            name: getCurativeLabel(curFx),
+            shortName: getCurativeLabel(curFx),
+            isRT: true,
+            isSBRT: false,
+            allowsSimFree: false,
+            fractions: curFx,
+            meta: "Curative course | " + curFx + " " + plural(curFx, "treatment", "treatments") + " | " + curWeeksText,
+            courseSpan: curWeeksText + " (" + curFx + " " + plural(curFx, "fraction", "fractions") + ")",
+            pace: curFx === 1 ? "Single-treatment course" : ("Curative course (" + curWeeksText + ")")
+          },
+          immuno: {
+            id: "immuno",
+            name: getImmunoDisplayName(),
+            shortName: "Example: Immunotherapy " + immunoIntShort,
+            isRT: false,
+            isSBRT: false,
+            allowsSimFree: false,
+            fractions: 0,
+            meta: "Example comparator | " + immunoIntLong + " | " + immunoMetaDur,
+            courseSpan: immunoDur.days === null
+              ? ("Ongoing " + immunoIntShort + ", indefinite")
+              : (immunoDur.full + " planned duration (" + immunoIntShort + ")"),
+            pace: immunoDur.days === null
+              ? ("Example: " + immunoIntShort + ", no end date")
+              : ("Example: " + immunoIntShort + " for " + immunoDur.full)
+          }
+        };
+        return specs[id] || specs.sbrt5;
+      }
+
+      function calculateRegimen(regimenId, options) {
+        const opts = Object.assign({
+          horizonDays: state.horizonDays,
+          travelOneWayMin: state.travelOneWayMin,
+          simFree: state.simFree,
+          courseFractions: null
+        }, options || {});
+
+        const horizonDays = Math.max(1, opts.horizonDays);
+        const spec = getRegimenSpec(regimenId);
+        const a = state.assumptions;
+        const roundTrip = opts.travelOneWayMin * 2;
+
+        if (!spec.isRT) {
+          const durInfo = getImmunoDurationInfo();
+          const activeDays = durInfo.days === null
+            ? horizonDays
+            : Math.min(horizonDays, durInfo.days);
+          const infusions = Math.floor((Math.max(1, activeDays) - 1) / state.immunoIntervalDays) + 1;
+          const consultVisits = 1;
+          const consultMin = a.consultMin;
+          const simVisits = 0;
+          const simMin = 0;
+          const txVisits = infusions;
+          const txMin = infusions * a.immunoMin;
+          const totalVisits = consultVisits + txVisits;
+          const atCenterMin = consultMin + txMin;
+          const travelMin = totalVisits * roundTrip;
+          const totalMin = atCenterMin + travelMin;
+          const visitsExceedHorizon = totalVisits > horizonDays;
+          const visitDaysCapped = Math.min(horizonDays, totalVisits);
+          const homeDays = Math.max(0, horizonDays - visitDaysCapped);
+          const finishedWithinHorizon = durInfo.days !== null && durInfo.days <= horizonDays;
+
+          return {
+            spec,
+            courses: 1,
+            courseFractions: [],
+            totalFractions: 0,
+            simFreeApplied: false,
+            finishedWithinHorizon,
+            immunoDurationInfo: durInfo,
+            consultVisits,
+            consultMin,
+            simVisits,
+            simMin,
+            txVisits,
+            txMin,
+            otvCount: 0,
+            otvMinTotal: 0,
+            totalVisits,
+            visitDaysCapped,
+            visitsExceedHorizon,
+            atCenterMin,
+            travelMin,
+            totalMin,
+            homeDays,
+            homePct: (homeDays / horizonDays) * 100
+          };
+        }
+
+        const simFreeApplied = Boolean(spec.allowsSimFree && opts.simFree);
+        const fxList = (spec.isSBRT && Array.isArray(opts.courseFractions) && opts.courseFractions.length > 0)
+          ? opts.courseFractions.slice()
+          : [spec.fractions];
+
+        let consultVisits = 0;
+        let simVisits = 0;
+        let txVisits = 0;
+        let consultMin = 0;
+        let simMin = 0;
+        let txMin = 0;
+        let otvCount = 0;
+        let totalFractions = 0;
+
+        fxList.forEach(function (fx) {
+          totalFractions += fx;
+          const otvPerCourse = fx >= 5 ? Math.round(fx / 5) : 0;
+          otvCount += otvPerCourse;
+
+          if (simFreeApplied) {
+            const remTx = Math.max(0, fx - 1);
+            consultVisits += 1;
+            simVisits += 0;
+            txVisits += remTx;
+            consultMin += a.consultMin + a.rtTableMin;
+            simMin += 0;
+            txMin += remTx * (a.rtTableMin + a.rtWaitMin) + (otvPerCourse * a.otvMin);
+          } else {
+            consultVisits += 1;
+            simVisits += 1;
+            txVisits += fx;
+            consultMin += a.consultMin;
+            simMin += a.simMin;
+            txMin += fx * (a.rtTableMin + a.rtWaitMin) + (otvPerCourse * a.otvMin);
+          }
+        });
+
+        const otvMinTotal = otvCount * a.otvMin;
+        const totalVisits = consultVisits + simVisits + txVisits;
+        const atCenterMin = consultMin + simMin + txMin;
+        const travelMin = totalVisits * roundTrip;
+        const totalMin = atCenterMin + travelMin;
+        const visitsExceedHorizon = totalVisits > horizonDays;
+        const visitDaysCapped = Math.min(horizonDays, totalVisits);
+        const homeDays = Math.max(0, horizonDays - visitDaysCapped);
+
+        return {
+          spec,
+          courses: fxList.length,
+          courseFractions: fxList,
+          totalFractions,
+          simFreeApplied,
+          finishedWithinHorizon: true,
+          consultVisits,
+          consultMin,
+          simVisits,
+          simMin,
+          txVisits,
+          txMin,
+          otvCount,
+          otvMinTotal,
+          totalVisits,
+          visitDaysCapped,
+          visitsExceedHorizon,
+          atCenterMin,
+          travelMin,
+          totalMin,
+          homeDays,
+          homePct: (homeDays / horizonDays) * 100
+        };
+      }
+
+      function syncAdvancedCourseGrid() {
+        const existingInputs = el.advancedCourseGrid.querySelectorAll(".course-fx-input");
+        if (existingInputs.length === state.rinseCourses) {
+          existingInputs.forEach(function (inp, idx) {
+            if (document.activeElement !== inp) {
+              inp.value = state.rinseCourseFractions[idx];
+            }
+          });
+          return;
+        }
+
+        let html = "";
+        for (let i = 0; i < state.rinseCourses; i++) {
+          html +=
+            '<div class="course-fx-item">' +
+              '<span>Course ' + (i + 1) + '</span>' +
+              '<div class="course-fx-input-wrap">' +
+                '<input type="number" class="course-fx-input" data-idx="' + i + '" min="1" max="10" step="1" value="' + state.rinseCourseFractions[i] + '" aria-label="Course ' + (i + 1) + ' fractions">' +
+                '<span class="course-fx-unit">fx</span>' +
+              '</div>' +
+            '</div>';
+        }
+        el.advancedCourseGrid.innerHTML = html;
+
+        el.advancedCourseGrid.querySelectorAll(".course-fx-input").forEach(function (inp) {
+          inp.addEventListener("input", function (e) {
+            const idx = parseInt(e.target.getAttribute("data-idx"), 10);
+            const nextVal = clampNumeric(e.target.value, 1, 10, state.rinseCourseFractions[idx]);
+            state.rinseCourseFractions[idx] = nextVal;
+            render();
+          });
+          inp.addEventListener("blur", function (e) {
+            const idx = parseInt(e.target.getAttribute("data-idx"), 10);
+            const nextVal = clampNumeric(e.target.value, 1, 10, state.rinseCourseFractions[idx]);
+            state.rinseCourseFractions[idx] = nextVal;
+            e.target.value = nextVal;
+            render();
+          });
+        });
+      }
+
+      function render() {
+        const spec = getRegimenSpec(state.regimen);
+        const horizonInfo = HORIZON_LABELS[state.horizonDays] || HORIZON_LABELS[365];
+        const rinseActive = spec.isSBRT && state.rinseEnabled;
+        const activeFxList = rinseActive ? getRinseCourseFractions() : null;
+        const rinseDescObj = rinseActive ? describeRinseFractions(activeFxList) : null;
+
+        const current = calculateRegimen(state.regimen, {
+          courseFractions: activeFxList
+        });
+        const immunoRef = calculateRegimen("immuno");
+        const immunoDur = getImmunoDurationInfo();
+        const immunoIntShort = getImmunoIntervalShort();
+
+        // Update dropdown option labels dynamically
+        el.optPalliative1.textContent = state.simFree
+          ? "Palliative single fraction (simulation-free, 1 visit)"
+          : "Palliative single fraction (for example bone metastases)";
+        el.optSbrt1.textContent = (rinseActive && state.regimen === "sbrt1")
+          ? rinseDescObj.dropdownLabel
+          : "SBRT 1 fraction (oligometastatic)";
+        el.optSbrt5.textContent = (rinseActive && state.regimen === "sbrt5")
+          ? rinseDescObj.dropdownLabel
+          : "SBRT 5 fractions (oligometastatic)";
+        el.optCurative.textContent = getCurativeLabel(state.curativeFractions);
+        el.optImmuno.textContent = getImmunoDisplayName();
+
+        // Update regimen select, wrapping subtitle, and curative slider
+        el.regimenSelect.value = state.regimen;
+        el.regimenMeta.textContent = rinseActive ? rinseDescObj.metaText : spec.meta;
+        el.curativeSliderBox.style.display = state.regimen === "curative" ? "block" : "none";
+        el.curativeFractionsRange.value = state.curativeFractions;
+        el.curativeSliderVal.textContent = state.curativeFractions + " fx (" + getCurativeWeeksText(state.curativeFractions) + ")";
+
+        // Update Example Immunotherapy Settings card
+        el.cardImmunoSettings.classList.toggle("immuno-highlight", !spec.isRT);
+        el.immunoHeaderPill.textContent = immunoIntShort + ", " + immunoDur.full;
+        el.immunoDurSummary.textContent = immunoDur.full.charAt(0).toUpperCase() + immunoDur.full.slice(1);
+        el.immunoIntSummary.textContent = getImmunoIntervalLong();
+        el.immunoDurationControl.querySelectorAll(".seg-btn").forEach(function (b) {
+          b.classList.toggle("active", b.getAttribute("data-dur") === state.immunoDuration);
+        });
+        el.immunoIntervalControl.querySelectorAll(".seg-btn").forEach(function (b) {
+          b.classList.toggle("active", parseInt(b.getAttribute("data-interval"), 10) === state.immunoIntervalDays);
+        });
+
+        // Update Simulation-free Palliative RT panel
+        el.simFreeToggle.checked = state.simFree;
+        el.simFreePanel.classList.toggle("active-highlight", state.simFree);
+        if (state.simFree) {
+          el.simFreeBadge.textContent = "Palliative 1 fx: saved 2 visits";
+          el.simFreeDesc.textContent = state.regimen === "palliative1"
+            ? "Active for palliative single fraction: consult, simulation, and treatment collapse into 1 combined visit."
+            : "Active for the palliative single fraction row only. Curative, SBRT, and rinse-and-repeat courses keep standard visits.";
+        } else {
+          el.simFreeBadge.textContent = "Palliative 1 fx";
+          el.simFreeDesc.textContent = "Applies only to palliative single fraction. Turning this on selects palliative 1 fx and collapses consult, simulation, and treatment into 1 visit.";
+        }
+
+        // Update Rinse and Repeat panel
+        el.rinseToggle.checked = rinseActive;
+        el.rinsePanel.classList.toggle("active-highlight", rinseActive);
+        if (spec.isSBRT) {
+          el.rinseDesc.textContent = "Model 1 to 10 SBRT courses spread over " + horizonInfo.short + " to see cumulative modeled visits versus a single course.";
+        } else {
+          el.rinseDesc.textContent = "Toggle on to switch to oligometastatic SBRT and model 1 to 10 repeat courses spread over " + horizonInfo.short + ".";
+        }
+
+        if (rinseActive) {
+          el.rinseControls.style.display = "block";
+          el.rinseCoursesRange.value = state.rinseCourses;
+          el.rinseCoursesVal.textContent = state.rinseCourses + " " + plural(state.rinseCourses, "course", "courses");
+          el.rinseAdvancedToggle.checked = state.rinseAdvanced;
+          el.rinseBasicBox.style.display = state.rinseAdvanced ? "none" : "block";
+          el.rinseAdvancedBox.style.display = state.rinseAdvanced ? "block" : "none";
+
+          el.rinseBasicFxVal.textContent = state.rinseBasicFx + " fx each";
+          el.rinseBasicFxControl.querySelectorAll(".seg-btn").forEach(function (b) {
+            b.classList.toggle("active", parseInt(b.getAttribute("data-fx"), 10) === state.rinseBasicFx);
+          });
+
+          if (state.rinseAdvanced) {
+            syncAdvancedCourseGrid();
+            el.rinseAdvTotalFxVal.textContent = current.totalFractions + " total fx";
+          }
+
+          el.rinseEndLabel.textContent = horizonInfo.short;
+          el.rinseDotBar.classList.toggle("single-dot", state.rinseCourses === 1);
+          let dotsHtml = "";
+          for (let i = 0; i < state.rinseCourses; i++) {
+            dotsHtml += '<span class="rinse-dot"></span>';
+          }
+          el.rinseDotBar.innerHTML = dotsHtml;
+
+          const baseFx = state.rinseAdvanced ? state.rinseCourseFractions[0] : state.rinseBasicFx;
+          const singleCourse = calculateRegimen(state.regimen, { courseFractions: [baseFx] });
+          const courseLabel = state.rinseCourses + " " + plural(state.rinseCourses, "course", "courses");
+          el.rinseCompareStrip.innerHTML =
+            "<span>Single course (" + baseFx + " fx): <strong>" + formatMinutes(singleCourse.totalMin) + "</strong> (" + singleCourse.totalVisits + " " + plural(singleCourse.totalVisits, "visit", "visits") + ")</span>" +
+            "<span>" + courseLabel + " (" + current.totalFractions + " fx): <strong>" + formatMinutes(current.totalMin) + "</strong> (" + current.totalVisits + " " + plural(current.totalVisits, "visit", "visits") + ")</span>";
+        } else {
+          el.rinseControls.style.display = "none";
+        }
+
+        // Update Assumptions Footnote
+        const a = state.assumptions;
+        el.assumptionsFootnote.textContent =
+          "Illustrative times: RT visit " + a.rtTableMin + " min on table plus " + a.rtWaitMin +
+          " min check-in and waiting; simulation " + a.simMin + " min; consult " + a.consultMin +
+          " min; weekly on-treatment visit " + a.otvMin + " min during RT; example immunotherapy " +
+          formatMinutes(a.immunoMin) + " including labs and infusion.";
+
+        // Update Dark Purple Total Time Summary Card
+        el.summaryHorizonLabel.textContent = "Total time | " + horizonInfo.full;
+        el.summaryTotalTime.textContent = formatMinutes(current.totalMin);
+        el.summaryAtCenter.textContent = formatMinutes(current.atCenterMin);
+        el.summaryTravel.textContent = formatMinutes(current.travelMin);
+        el.summaryVisits.textContent = String(current.totalVisits);
+
+        if (!spec.isRT) {
+          if (immunoDur.days === null) {
+            el.summaryStatusPill.textContent = "Example schedule continues past " + horizonInfo.short + "; follow-up and unscheduled care not modeled";
+            el.summaryStatusPill.classList.add("indefinite");
+          } else if (immunoDur.days > state.horizonDays) {
+            el.summaryStatusPill.textContent = "Example schedule ongoing at " + horizonInfo.short + " (" + immunoDur.full + " course); unscheduled care not modeled";
+            el.summaryStatusPill.classList.add("indefinite");
+          } else {
+            el.summaryStatusPill.textContent = "Example course complete (" + immunoDur.full + "); follow-up, imaging, and unscheduled care not modeled";
+            el.summaryStatusPill.classList.remove("indefinite");
+          }
+        } else if (rinseActive) {
+          el.summaryStatusPill.textContent =
+            current.courses + " " + plural(current.courses, "SBRT course", "SBRT courses") + " (" +
+            current.totalFractions + " total fx) complete; follow-up, imaging, and unscheduled care not modeled";
+          el.summaryStatusPill.classList.remove("indefinite");
+        } else {
+          el.summaryStatusPill.textContent = "Course complete; follow-up, imaging, and unscheduled care not modeled";
+          el.summaryStatusPill.classList.remove("indefinite");
+        }
+
+        // Update Prominent Home Days Card
+        const visitPct = Math.min(100, (current.visitDaysCapped / Math.max(1, state.horizonDays)) * 100);
+        const homePct = Math.max(0, 100 - visitPct);
+        el.homeDaysValue.textContent = String(current.homeDays);
+        el.homeDaysOf.textContent = "of " + state.horizonDays + " days without a modeled treatment visit";
+        el.homeDaysPct.textContent = formatPercent(homePct) + " home days";
+        el.homeBarFill.style.width = homePct.toFixed(2) + "%";
+        el.homeBarVisit.style.width = visitPct.toFixed(2) + "%";
+        el.legendHomeText.textContent = current.homeDays + " " + plural(current.homeDays, "home day", "home days");
+        el.legendVisitText.textContent = current.visitDaysCapped + " " + plural(current.visitDaysCapped, "visit day", "visit days") + (current.visitsExceedHorizon ? " (capped)" : "");
+        el.homeDaysPace.textContent = rinseActive
+          ? (current.courses + " " + plural(current.courses, "course", "courses") + " (" + current.totalFractions + " fx)")
+          : spec.pace;
+
+        if (current.visitsExceedHorizon) {
+          el.capWarningNote.textContent =
+            "Modeled visits (" + current.totalVisits + ") exceed the " + state.horizonDays +
+            "-day horizon; visit days are capped at " + state.horizonDays + " (0 home days).";
+          el.capWarningNote.classList.add("visible");
+        } else {
+          el.capWarningNote.textContent = "";
+          el.capWarningNote.classList.remove("visible");
+        }
+
+        // Neutral Home Days comparison note (no repeated placeholder/evaluate-separately disclaimer)
+        const immunoDescPhrase = "the example immunotherapy schedule (" + immunoIntShort + ", " + immunoDur.full + ": " + immunoRef.homeDays + " " + plural(immunoRef.homeDays, "home day", "home days") + ")";
+
+        if (!spec.isRT) {
+          const sbrt5Ref = calculateRegimen("sbrt5");
+          const diffFromSbrt = current.homeDays - sbrt5Ref.homeDays;
+          let diffPhrase = "";
+          if (diffFromSbrt < 0) {
+            const absDiff = Math.abs(diffFromSbrt);
+            diffPhrase = absDiff + " fewer " + plural(absDiff, "home day", "home days");
+          } else if (diffFromSbrt > 0) {
+            diffPhrase = diffFromSbrt + " more " + plural(diffFromSbrt, "home day", "home days");
+          } else {
+            diffPhrase = "the same number of home days";
+          }
+          const tailPhrase = immunoDur.days === null
+            ? "with infusions continuing indefinitely"
+            : ("over its " + immunoDur.full + " example duration");
+          el.homeCompareNote.textContent =
+            "Over " + horizonInfo.short + ", this example immunotherapy schedule leaves " + current.homeDays +
+            " " + plural(current.homeDays, "home day", "home days") + " compared with " + sbrt5Ref.homeDays +
+            " " + plural(sbrt5Ref.homeDays, "home day", "home days") + " for a single 5-fraction SBRT course (" +
+            diffPhrase + ", " + tailPhrase + "). Follow-up, imaging, and unscheduled care are not modeled.";
+        } else if (rinseActive && current.courses > 1) {
+          const diffVsImmuno = current.homeDays - immunoRef.homeDays;
+          const totalFxPhrase = current.totalFractions + " " + plural(current.totalFractions, "total fraction", "total fractions");
+          if (diffVsImmuno > 0) {
+            el.homeCompareNote.textContent =
+              "With " + current.courses + " repeat courses (" + totalFxPhrase + ") over " + horizonInfo.short +
+              ", modeled visits leave " + diffVsImmuno + " more " + plural(diffVsImmuno, "home day", "home days") + " than " + immunoDescPhrase +
+              ". Additional courses would further reduce home days.";
+          } else if (diffVsImmuno === 0) {
+            el.homeCompareNote.textContent =
+              "With " + current.courses + " repeat courses (" + totalFxPhrase + ") over " + horizonInfo.short +
+              ", modeled visits leave the same number of home days as " + immunoDescPhrase +
+              ". Additional courses would further reduce home days.";
+          } else {
+            const absDiff = Math.abs(diffVsImmuno);
+            el.homeCompareNote.textContent =
+              "With " + current.courses + " repeat courses (" + totalFxPhrase + ") over " + horizonInfo.short +
+              ", cumulative modeled visits leave " + absDiff + " fewer " + plural(absDiff, "home day", "home days") + " than " + immunoDescPhrase +
+              ". Repeat courses add clinic days over time if treatments recur.";
+          }
+        } else {
+          const diffVsImmuno = current.homeDays - immunoRef.homeDays;
+          if (diffVsImmuno > 0) {
+            el.homeCompareNote.textContent =
+              "Over " + horizonInfo.short + ", modeled visits leave " + diffVsImmuno + " more " + plural(diffVsImmuno, "home day", "home days") +
+              " than " + immunoDescPhrase + ". Follow-up, imaging, and unscheduled care are not modeled.";
+          } else if (diffVsImmuno === 0) {
+            el.homeCompareNote.textContent =
+              "Over " + horizonInfo.short + ", modeled visits leave the same number of home days as " + immunoDescPhrase +
+              ". Radiotherapy visits occur upfront; follow-up, imaging, and unscheduled care are not modeled.";
+          } else {
+            const absDiff = Math.abs(diffVsImmuno);
+            if (immunoDur.days === null) {
+              el.homeCompareNote.textContent =
+                "Over " + horizonInfo.short + ", upfront modeled visits leave " + absDiff + " fewer " + plural(absDiff, "home day", "home days") +
+                " than " + immunoDescPhrase + ". This radiotherapy course completes upfront while indefinite immunotherapy continues; follow-up, imaging, and unscheduled care are not modeled.";
+            } else if (immunoDur.days > state.horizonDays) {
+              el.homeCompareNote.textContent =
+                "Over " + horizonInfo.short + ", upfront modeled visits leave " + absDiff + " fewer " + plural(absDiff, "home day", "home days") +
+                " than " + immunoDescPhrase + ". This radiotherapy course completes upfront while the " + immunoDur.full + " example immunotherapy schedule is still ongoing.";
+            } else {
+              el.homeCompareNote.textContent =
+                "Over " + horizonInfo.short + ", upfront modeled visits leave " + absDiff + " fewer " + plural(absDiff, "home day", "home days") +
+                " than " + immunoDescPhrase + ". Both schedules finish within this horizon, with radiotherapy visits concentrated upfront.";
+            }
+          }
+        }
+
+        // Update Visit Breakdown Rows
+        if (!spec.isRT) {
+          el.breakdownTag.textContent = "Example: " + immunoIntShort + ", " + immunoDur.full;
+          el.rowConsultTitle.textContent = "Consult";
+          el.rowConsultDetail.textContent = "Initial systemic therapy consultation";
+          el.rowSimDetail.textContent = "Not applicable for systemic immunotherapy";
+          el.rowTxTitle.textContent = "Treatment appointments";
+          el.rowTxDetail.textContent = current.txVisits + " " + plural(current.txVisits, "infusion visit", "infusion visits") + " (" + formatMinutes(a.immunoMin) + " each including labs and infusion)";
+        } else {
+          el.breakdownTag.textContent = current.courses > 1
+            ? (current.courses + " repeat courses")
+            : (current.totalVisits + " " + plural(current.totalVisits, "visit", "visits") + ", " + formatMinutes(current.atCenterMin));
+          if (current.simFreeApplied) {
+            el.rowConsultTitle.textContent = "Consult (combined visit)";
+            el.rowConsultDetail.textContent = "Consult, diagnostic-CT planning, and single palliative treatment combined into 1 visit";
+            el.rowSimDetail.textContent = "No separate simulation appointment (uses diagnostic CT)";
+            el.rowTxTitle.textContent = "Treatment appointments";
+            el.rowTxDetail.textContent = "Single fraction delivered during the combined consult visit";
+          } else {
+            el.rowConsultTitle.textContent = "Consult";
+            el.rowConsultDetail.textContent = current.courses > 1
+              ? ("1 consultation per course (" + a.consultMin + " min each)")
+              : ("Initial radiation oncology consultation (" + a.consultMin + " min)");
+            el.rowSimDetail.textContent = current.courses > 1
+              ? ("1 CT simulation per course (" + a.simMin + " min each)")
+              : ("CT planning and immobilization session (" + a.simMin + " min)");
+            el.rowTxTitle.textContent = "Treatment appointments";
+            const perVisitTx = a.rtTableMin + a.rtWaitMin;
+            const otvText = current.otvCount > 0
+              ? (" + " + current.otvCount + " weekly on-treatment " + plural(current.otvCount, "visit", "visits") + " (" + formatMinutes(current.otvMinTotal) + ")")
+              : "";
+            el.rowTxDetail.textContent = current.txVisits + " " + plural(current.txVisits, "fraction", "fractions") + " (" + perVisitTx + " min each)" + otvText;
+          }
+        }
+
+        el.rowConsultCount.textContent = current.consultVisits + " " + plural(current.consultVisits, "visit", "visits");
+        el.rowConsultCount.classList.toggle("zero", current.consultVisits === 0);
+        el.rowConsultHours.textContent = formatMinutes(current.consultMin);
+
+        el.rowSimCount.textContent = current.simVisits + " " + plural(current.simVisits, "visit", "visits");
+        el.rowSimCount.classList.toggle("zero", current.simVisits === 0);
+        el.rowSimHours.textContent = formatMinutes(current.simMin);
+
+        el.rowTxCount.textContent = current.txVisits + " " + plural(current.txVisits, "visit", "visits");
+        el.rowTxCount.classList.toggle("zero", current.txVisits === 0);
+        el.rowTxHours.textContent = formatMinutes(current.txMin);
+
+        el.breakdownTravelSummary.textContent =
+          "Round-trip travel across " + current.totalVisits + " " + plural(current.totalVisits, "visit", "visits") + ": " +
+          formatMinutes(current.travelMin);
+        el.breakdownCenterTotal.textContent = "At center: " + formatMinutes(current.atCenterMin);
+
+        // Update Pre-treatment Timeline Strip (renamed to Planning and physics QA; no misleading Streamlined wait)
+        if (!spec.isRT) {
+          el.timelineHeaderBadge.textContent = "Waiting time, not visits";
+          el.insuranceDuration.textContent = "1 to 2 weeks";
+          el.planningStepBox.className = "timeline-step waiting";
+          el.planningStepTag.textContent = "Waiting time, not visits";
+          el.planningStepTitle.textContent = "Infusion scheduling";
+          el.planningDuration.textContent = "1 to 2 weeks";
+          el.timelineCourseBox.className = "timeline-step indefinite-tx";
+          el.timelineCourseTag.textContent = "Example systemic schedule";
+          el.timelineCourseTitle.textContent = "Example: Immunotherapy " + immunoIntShort;
+          el.timelineCourseDuration.textContent = immunoDur.days === null
+            ? "Indefinite (no planned end date)"
+            : (immunoDur.full + " planned duration");
+        } else if (current.simFreeApplied) {
+          el.timelineHeaderBadge.textContent = "Same-day workflow";
+          el.insuranceDuration.textContent = "1 to 2 weeks (or expedited)";
+          el.planningStepBox.className = "timeline-step active-tx";
+          el.planningStepTag.textContent = "Combined day-1 workflow";
+          el.planningStepTitle.textContent = "Planning and physics QA";
+          el.planningDuration.textContent = "Same-day using diagnostic CT";
+          el.timelineCourseBox.className = "timeline-step active-tx";
+          el.timelineCourseTag.textContent = "Active treatment course";
+          el.timelineCourseTitle.textContent = "Palliative 1 fraction (simulation-free)";
+          el.timelineCourseDuration.textContent = "1 combined visit (1 day)";
+        } else {
+          el.timelineHeaderBadge.textContent = "Waiting time, not visits";
+          el.insuranceDuration.textContent = "1 to 2 weeks";
+          el.planningStepBox.className = "timeline-step waiting";
+          el.planningStepTag.textContent = "Waiting time, not visits";
+          el.planningStepTitle.textContent = "Planning and physics QA";
+          el.planningDuration.textContent = "1 to 2 weeks";
+          el.timelineCourseBox.className = "timeline-step active-tx";
+          if (rinseActive) {
+            el.timelineCourseTag.textContent = current.courses > 1 ? "Repeated treatment courses" : "Active treatment course";
+            el.timelineCourseTitle.textContent = rinseDescObj.timelineTitle;
+            el.timelineCourseDuration.textContent = current.totalFractions + " " + plural(current.totalFractions, "total fraction", "total fractions") + " over " + horizonInfo.short;
+          } else {
+            el.timelineCourseTag.textContent = "Active treatment course";
+            el.timelineCourseTitle.textContent = spec.shortName;
+            el.timelineCourseDuration.textContent = spec.courseSpan;
+          }
+        }
+
+        // Update Key Pattern note under chart (treats both as finite when immunotherapy is finite)
+        if (immunoDur.days === null) {
+          el.chartKeyPattern.innerHTML =
+            "<strong>Key pattern:</strong> Modeled radiotherapy courses finish once planned fractions are delivered, while indefinite immunotherapy continues accumulating visits with no planned end date. Follow-up, imaging, and unscheduled care are not modeled.";
+        } else {
+          el.chartKeyPattern.innerHTML =
+            "<strong>Key pattern:</strong> Both radiotherapy and this " + immunoDur.full + " example immunotherapy schedule have a finite duration, differing in upfront visit concentration versus spaced infusions. Follow-up, imaging, and unscheduled care are not modeled.";
+        }
+
+        // Render Comparison Bar Chart (6 clickable rows)
+        renderComparisonChart(horizonInfo);
+      }
+
+      function renderComparisonChart(horizonInfo) {
+        el.chartHorizonTag.textContent = "Over " + horizonInfo.short;
+
+        const rinseFxList = getRinseCourseFractions();
+        const rinseData = calculateRegimen("sbrt5", { courseFractions: rinseFxList });
+        const rinseDescObj = describeRinseFractions(rinseFxList);
+        const immunoDur = getImmunoDurationInfo();
+
+        const rows = [
+          {
+            key: "palliative1",
+            regimenId: "palliative1",
+            rinse: false,
+            label: state.simFree
+              ? "Palliative 1 fraction (simulation-free)"
+              : "Palliative 1 fraction (standard)",
+            data: calculateRegimen("palliative1")
+          },
+          {
+            key: "sbrt1",
+            regimenId: "sbrt1",
+            rinse: false,
+            label: "SBRT 1 fraction",
+            data: calculateRegimen("sbrt1")
+          },
+          {
+            key: "sbrt5",
+            regimenId: "sbrt5",
+            rinse: false,
+            label: "SBRT 5 fractions (single course)",
+            data: calculateRegimen("sbrt5")
+          },
+          {
+            key: "sbrt_repeat",
+            regimenId: state.regimen === "sbrt1" ? "sbrt1" : "sbrt5",
+            rinse: true,
+            label: rinseDescObj.chartLabel,
+            data: rinseData
+          },
+          {
+            key: "curative",
+            regimenId: "curative",
+            rinse: false,
+            label: getCurativeLabel(state.curativeFractions),
+            data: calculateRegimen("curative")
+          },
+          {
+            key: "immuno",
+            regimenId: "immuno",
+            rinse: false,
+            label: getImmunoDisplayName(),
+            data: calculateRegimen("immuno")
+          }
+        ];
+
+        const maxMin = Math.max.apply(null, rows.map(function (r) {
+          return Number.isFinite(r.data.totalMin) ? r.data.totalMin : 0;
+        }).concat([1]));
+
+        const currentSpec = getRegimenSpec(state.regimen);
+        const isCurrentRinse = currentSpec.isSBRT && state.rinseEnabled;
+
+        let html = "";
+        rows.forEach(function (row) {
+          const rawTotal = Number.isFinite(row.data.totalMin) ? row.data.totalMin : 0;
+          const pct = Math.max(2, Math.min(100, (rawTotal / maxMin) * 100));
+          const isSelected =
+            (row.rinse && isCurrentRinse) ||
+            (!row.rinse && !isCurrentRinse && state.regimen === row.regimenId);
+
+          const isImmuno = row.regimenId === "immuno";
+          const classes = ["chart-row"];
+          if (isSelected) classes.push("selected");
+          if (isImmuno) classes.push("immuno-row");
+          if (row.rinse) classes.push("repeat-row");
+
+          let statusTag = "";
+          if (isImmuno) {
+            if (immunoDur.days === null) {
+              statusTag = '<span class="chart-tag-ongoing">Example: indefinite</span>';
+            } else if (row.data.finishedWithinHorizon) {
+              statusTag = '<span class="chart-tag-done">Example: finished (' + immunoDur.short + ')</span>';
+            } else {
+              statusTag = '<span class="chart-tag-ongoing">Example: ongoing (' + immunoDur.short + ')</span>';
+            }
+          } else if (row.rinse) {
+            statusTag = '<span class="mini-tag">' + state.rinseCourses + ' ' + plural(state.rinseCourses, 'course', 'courses') + '</span>';
+          } else if (row.regimenId === "palliative1" && state.simFree) {
+            statusTag = '<span class="mini-tag">Simulation-free</span>';
+          } else {
+            statusTag = '<span class="chart-tag-done">Course complete</span>';
+          }
+
+          html +=
+            '<div class="' + classes.join(" ") + '" data-regimen="' + row.regimenId + '" data-rinse="' + (row.rinse ? "1" : "0") + '" tabindex="0" role="button">' +
+              '<div class="chart-row-label">' +
+                '<span>' + row.label + '</span>' +
+                statusTag +
+              '</div>' +
+              '<div class="chart-row-meta">' +
+                formatHoursDecimal(row.data.totalMin) + " | " +
+                row.data.totalVisits + " " + plural(row.data.totalVisits, "visit", "visits") + " | " +
+                row.data.homeDays + " " + plural(row.data.homeDays, "home day", "home days") +
+              '</div>' +
+              '<div class="chart-track">' +
+                '<div class="chart-bar" style="width:' + pct.toFixed(1) + '%;"></div>' +
+              '</div>' +
+            '</div>';
+        });
+
+        el.chartList.innerHTML = html;
+
+        const chartRowEls = el.chartList.querySelectorAll(".chart-row");
+        chartRowEls.forEach(function (node) {
+          function activateRow() {
+            const targetReg = node.getAttribute("data-regimen");
+            const targetRinse = node.getAttribute("data-rinse") === "1";
+            state.regimen = targetReg;
+            state.rinseEnabled = targetRinse;
+            render();
+          }
+          node.addEventListener("click", activateRow);
+          node.addEventListener("keydown", function (e) {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              activateRow();
+            }
+          });
+        });
+      }
+
+      // Mobile collapsible panel triggers
+      document.querySelectorAll("[data-collapse-target]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          if (window.innerWidth >= 980) return;
+          const targetId = btn.getAttribute("data-collapse-target");
+          const card = document.getElementById(targetId);
+          if (!card) return;
+          const isOpen = card.classList.toggle("is-open");
+          btn.setAttribute("aria-expanded", String(isOpen));
+        });
+      });
+
+      // Event Listeners
+      el.regimenSelect.addEventListener("change", function (e) {
+        state.regimen = e.target.value;
+        const spec = getRegimenSpec(state.regimen);
+        if (!spec.isSBRT) {
+          state.rinseEnabled = false;
+        } else {
+          state.rinseBasicFx = spec.fractions;
+          state.rinseCourseFractions = state.rinseCourseFractions.map(function () { return spec.fractions; });
+        }
+        render();
+      });
+
+      el.curativeFractionsRange.addEventListener("input", function (e) {
+        state.curativeFractions = clampNumeric(e.target.value, 1, 45, state.curativeFractions);
+        render();
+      });
+
+      el.curativeFractionsRange.addEventListener("blur", function (e) {
+        state.curativeFractions = clampNumeric(e.target.value, 1, 45, state.curativeFractions);
+        e.target.value = state.curativeFractions;
+        render();
+      });
+
+      el.horizonControl.addEventListener("click", function (e) {
+        const btn = e.target.closest(".seg-btn");
+        if (!btn) return;
+        const nextHorizon = parseInt(btn.getAttribute("data-horizon"), 10);
+        if (HORIZON_LABELS[nextHorizon]) {
+          state.horizonDays = nextHorizon;
+          el.horizonControl.querySelectorAll(".seg-btn").forEach(function (b) {
+            b.classList.toggle("active", b === btn);
+          });
+          render();
+        }
+      });
+
+      el.travelInput.addEventListener("input", function (e) {
+        state.travelOneWayMin = clampNumeric(e.target.value, 0, 240, state.travelOneWayMin);
+        render();
+      });
+
+      el.travelInput.addEventListener("blur", function (e) {
+        state.travelOneWayMin = clampNumeric(e.target.value, 0, 240, state.travelOneWayMin);
+        e.target.value = state.travelOneWayMin;
+        render();
+      });
+
+      el.simFreeToggle.addEventListener("change", function (e) {
+        const checked = e.target.checked;
+        state.simFree = checked;
+        if (checked) {
+          state.regimen = "palliative1";
+          state.rinseEnabled = false;
+        }
+        render();
+      });
+
+      el.rinseToggle.addEventListener("change", function (e) {
+        const checked = e.target.checked;
+        const spec = getRegimenSpec(state.regimen);
+        if (checked && !spec.isSBRT) {
+          state.regimen = "sbrt5";
+        }
+        state.rinseEnabled = checked;
+        render();
+      });
+
+      el.rinseCoursesRange.addEventListener("input", function (e) {
+        state.rinseCourses = clampNumeric(e.target.value, 1, 10, state.rinseCourses);
+        render();
+      });
+
+      el.rinseCoursesRange.addEventListener("blur", function (e) {
+        state.rinseCourses = clampNumeric(e.target.value, 1, 10, state.rinseCourses);
+        e.target.value = state.rinseCourses;
+        render();
+      });
+
+      el.rinseAdvancedToggle.addEventListener("change", function (e) {
+        state.rinseAdvanced = e.target.checked;
+        render();
+      });
+
+      el.rinseBasicFxControl.addEventListener("click", function (e) {
+        const btn = e.target.closest(".seg-btn");
+        if (!btn) return;
+        const fx = clampNumeric(btn.getAttribute("data-fx"), 1, 5, state.rinseBasicFx);
+        state.rinseBasicFx = fx;
+        state.rinseCourseFractions = state.rinseCourseFractions.map(function () { return state.rinseBasicFx; });
+        render();
+      });
+
+      el.immunoDurationControl.addEventListener("click", function (e) {
+        const btn = e.target.closest(".seg-btn");
+        if (!btn) return;
+        const dur = btn.getAttribute("data-dur");
+        if (IMMUNO_DURATION_LABELS[dur]) {
+          state.immunoDuration = dur;
+          render();
+        }
+      });
+
+      el.immunoIntervalControl.addEventListener("click", function (e) {
+        const btn = e.target.closest(".seg-btn");
+        if (!btn) return;
+        const val = parseInt(btn.getAttribute("data-interval"), 10);
+        if (val === 21 || val === 42) {
+          state.immunoIntervalDays = val;
+          render();
+        }
+      });
+
+      el.adjustToggleBtn.addEventListener("click", function () {
+        const isOpen = el.adjustPanel.classList.toggle("open");
+        el.adjustToggleBtn.setAttribute("aria-expanded", String(isOpen));
+        el.adjustBtnText.textContent = isOpen ? "Hide visit times" : "Adjust visit times";
+      });
+
+      function bindAssumptionInput(inputEl, key, minVal, maxVal) {
+        inputEl.addEventListener("input", function (e) {
+          state.assumptions[key] = clampNumeric(e.target.value, minVal, maxVal, state.assumptions[key]);
+          render();
+        });
+        inputEl.addEventListener("blur", function (e) {
+          state.assumptions[key] = clampNumeric(e.target.value, minVal, maxVal, state.assumptions[key]);
+          e.target.value = state.assumptions[key];
+          render();
+        });
+      }
+
+      bindAssumptionInput(el.inputRtTable, "rtTableMin", 5, 120);
+      bindAssumptionInput(el.inputRtWait, "rtWaitMin", 0, 120);
+      bindAssumptionInput(el.inputSim, "simMin", 15, 240);
+      bindAssumptionInput(el.inputConsult, "consultMin", 15, 240);
+      bindAssumptionInput(el.inputOtv, "otvMin", 0, 90);
+      bindAssumptionInput(el.inputImmuno, "immunoMin", 30, 480);
+
+      el.resetAssumptionsBtn.addEventListener("click", function () {
+        state.assumptions = Object.assign({}, DEFAULTS);
+        el.inputRtTable.value = DEFAULTS.rtTableMin;
+        el.inputRtWait.value = DEFAULTS.rtWaitMin;
+        el.inputSim.value = DEFAULTS.simMin;
+        el.inputConsult.value = DEFAULTS.consultMin;
+        el.inputOtv.value = DEFAULTS.otvMin;
+        el.inputImmuno.value = DEFAULTS.immunoMin;
+        render();
+      });
+
+      el.jumpCompareBtn.addEventListener("click", function () {
+        document.getElementById("cardChart").scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+
+      function openModal() {
+        el.guideModal.classList.add("open");
+        el.closeGuideBtn.focus();
+      }
+
+      function closeModal() {
+        el.guideModal.classList.remove("open");
+        el.openGuideBtn.focus();
+      }
+
+      el.openGuideBtn.addEventListener("click", openModal);
+      el.closeGuideBtn.addEventListener("click", closeModal);
+
+      el.guideModal.addEventListener("click", function (e) {
+        if (e.target === el.guideModal) {
+          closeModal();
+        }
+      });
+
+      document.addEventListener("keydown", function (e) {
+        if (e.key === "Escape" && el.guideModal.classList.contains("open")) {
+          closeModal();
+        }
+      });
+
+      render();
+    })();
+  </script>
+</body>
+</html>
